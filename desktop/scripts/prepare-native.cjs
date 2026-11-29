@@ -15,7 +15,12 @@ module.exports = async context => {
   const repo = path.resolve(context.packager.projectDir, '..');
   const manifest = path.join(repo, '3d-editor', 'Cargo.toml');
   if (!fs.existsSync(manifest)) throw new Error('K-Dev source bundle is missing 3d-editor. Apply the reviewed worker include configuration before building.');
-  const env = { ...process.env, PATH: [path.join(os.homedir(), '.cargo/bin'), '/opt/homebrew/bin', '/usr/local/bin', process.env.PATH].join(path.delimiter) };
+  const mediaPrefix = process.env.K_CREATIVE_MEDIA_PREFIX || path.join(os.homedir(), 'KCreativeTools/ffmpeg');
+  const env = { ...process.env, PATH: [path.join(mediaPrefix, 'bin'), path.join(os.homedir(), '.cargo/bin'), '/opt/homebrew/bin', '/usr/local/bin', process.env.PATH].join(path.delimiter) };
+  const hasMediaTool = name => spawnSync(name, ['-version'], { env, stdio: 'ignore' }).status === 0;
+  if (!hasMediaTool('ffmpeg') || !hasMediaTool('ffprobe')) {
+    run('bash', [path.join(repo, 'desktop/scripts/prepare-mac-media.sh')], { cwd: repo, env });
+  }
   // Package the actual portable backend and resources rather than legacy-only PyInstaller.
   run('bash', [path.join(repo, 'desktop/scripts/build-backend.sh')], { cwd: repo, env });
   run('cargo', ['test', '--manifest-path', manifest, '--locked'], { cwd: repo, env });

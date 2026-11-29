@@ -27,5 +27,12 @@
   "kdev_worker_config_signed": true,
   "kdev_worker_config_on_disk": "native source route installed and validated",
   "kdev_core_activation": "User ran kdev restart; new Core PID 3947392 verified",
-  "candidate_requested_at": "2026-11-29T21:33:13.246201+00:00"
+  "candidate_requested_at": "2026-11-29T21:33:13.246201+00:00",
+  "build_attempts": [
+    {
+      "job_id": "86379d0f1b3df521",
+      "status": "failed",
+      "reason": "Missing FFmpeg in Mac worker PATH; beforePack now discovers/prepares the native media runtime"
+    }
+  ]
 }
