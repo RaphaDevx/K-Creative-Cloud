@@ -71,7 +71,7 @@ def terminal_response(status, body):
     """Proxy timeouts/503 and an already-running signer/409 remain unknown."""
     if not isinstance(body, dict):
         return False
-    if status in (200, 202):
+    if status in (200, 202) or (isinstance(status, int) and body.get("stage") == "build"):
         return (body.get("handedOver") is True and body.get("signed") is True
                 and isinstance(body.get("project"), str)
                 and isinstance(body.get("commit"), str)
@@ -93,6 +93,16 @@ class UnixConnection(http.client.HTTPConnection):
         self.sock.connect(self.socket_path)
 
 
+def stage_target(repo, target, prefixes, patch=None):
+    if patch is None:
+        git(repo, "add", "--", *prefixes, index=target)
+    else:
+        patch = patch.resolve()
+        if patch.stat().st_size > 2 * 1024 * 1024:
+            raise RuntimeError("Index patch exceeds 2 MiB")
+        git(repo, "apply", "--cached", "--whitespace=error", str(patch), index=target)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, required=True)
@@ -100,6 +110,9 @@ def main():
     parser.add_argument("--project", default="kcreative")
     parser.add_argument("--socket", default=os.environ.get("KDEV_CLI_SOCKET", "/srv/k-dev/state/cli/api.sock"))
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--index-patch", type=Path, help="Apply an explicitly reviewed patch to the isolated index instead of staging whole files")
+    parser.add_argument("--build-platform", choices=["mac"])
+    parser.add_argument("--build-profile", default="production")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--exclusive-git-window", action="store_true")
     args = parser.parse_args()
@@ -128,7 +141,7 @@ def main():
     original_path.chmod(0o600)
     target = recovery / "target.index"
     git(repo, "read-tree", head, index=target)
-    git(repo, "add", "--", *prefixes, index=target)
+    stage_target(repo, target, prefixes, args.index_patch)
     staged = names(repo, head, index=target)
     if not staged:
         print(json.dumps({"ok": True, "unchanged": True, "recovery": str(recovery)}))
@@ -193,7 +206,10 @@ def main():
         installed = True
         connection = UnixConnection(args.socket)
         try:
-            payload = json.dumps({"project": args.project, "message": args.message}).encode()
+            request_body = {"project": args.project, "message": args.message}
+            if args.build_platform:
+                request_body["build"] = {"platform": args.build_platform, "profile": args.build_profile}
+            payload = json.dumps(request_body).encode()
             request_possible = True
             connection.request("POST", "/api/handover", body=payload,
                                headers={"Content-Type": "application/json"})

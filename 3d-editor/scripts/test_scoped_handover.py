@@ -24,6 +24,30 @@ class ScopeChecks(unittest.TestCase):
             self.assertFalse(helper.terminal_response(200, changed))
         self.assertFalse(helper.terminal_response(200, ["not a receipt"]))
 
+    def test_build_failure_with_verified_commit_is_terminal_for_index_restoration(self):
+        body = {"handedOver": True, "signed": True, "project": "kcreative", "commit": "b"*40, "pushed": ["kdev"], "stage": "build", "error": "Worker offline"}
+        self.assertTrue(helper.terminal_response(503, body))
+        self.assertFalse(helper.terminal_response(503, {"stage": "build", "error": "unknown commit"}))
+
+    def test_reviewed_patch_stages_only_own_hunk_and_preserves_working_file(self):
+        import subprocess
+        import difflib
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(["git", "init", "-q", repo], check=True)
+            file = repo / "worker.txt"
+            old = "project=old\noutside=old\n"
+            file.write_text(old)
+            subprocess.run(["git", "-C", repo, "add", "worker.txt"], check=True)
+            file.write_text("project=new\noutside=user-pending\n")
+            patch_file = repo / "own.patch"
+            patch_file.write_text("".join(difflib.unified_diff(old.splitlines(True), "project=new\noutside=old\n".splitlines(True), fromfile="a/worker.txt", tofile="b/worker.txt")))
+            index = repo / ".git/index"
+            helper.stage_target(repo, index, ["worker.txt"], patch_file)
+            staged = subprocess.check_output(["git", "-C", repo, "show", ":worker.txt"], text=True)
+            self.assertEqual(staged, "project=new\noutside=old\n")
+            self.assertEqual(file.read_text(), "project=new\noutside=user-pending\n")
+
     def test_timeouts_and_live_signer_conflicts_remain_unknown(self):
         for status in (503, 409, 504):
             self.assertFalse(helper.terminal_response(status, {"stage": "commit", "error": "still running"}))

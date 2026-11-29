@@ -19,3 +19,13 @@ User explicitly authorizes finishing live AI editing and publishing the resultin
 5. Independently download new R2 metadata and package, verify actual hashes/sizes, then update download-page/releases.json to the published version/architecture. Do not advertise the source version before the public artifact exists. Keep older Intel download explicitly older unless a current Intel package is actually built and verified.
 
 No direct SSH/local production builds, git commit/push or ad-hoc R2 uploads are authorized by the repository workflow. Public release remains an unmet gate until its actual worker result and R2 bytes are verified.
+
+## Activation attempt — 29 November 2026
+
+The user explicitly approved completing the K-Dev-side activation and R2 publication in this session. The existing worker project's source/prebuild change is installed, parser-validated and independently signed/pushed through K-Dev as `5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a`. Only the kcreative hunk was staged via an isolated-index patch; pre-existing Omni Notes working changes and all other project settings remain untouched.
+
+No active worker jobs were present; the Mac worker was online, on AC and in a GUI session. Source-route checks passed. A broader pre-existing desktop-project test fails on an unchanged Omnisphere include expectation (`desktop-updates`); that unrelated fixture was not changed to hide the failure.
+
+The documented `kdev restart` command cannot execute as chad: sudo requires a password and the permitted sudo command list does not authorize running as raphael. Direct user-systemd access also returns Permission denied. Do not work around that account boundary or request a password in chat. A host operator must run **`kdev restart` as raphael** once. Existing agent sessions are separate and should not be restarted.
+
+After activation, add the actual restart/build-request evidence to DELIVERY.json and deliver it with `scripts/scoped_handover.py --manifest iterations/0004/SCOPE.json --build-platform mac --build-profile production ... --execute --exclusive-git-window` using paths appropriate to the working directory. This invokes the mandatory handover API with the build specification and creates a candidate. The helper now supports a reviewed `--index-patch` for isolated configuration hunks and restores staging even when a structured signed commit receipt reports a later build failure. Eight helper tests pass. Then follow the candidate validation/publication and R2 checksum steps above. No build was enqueued under the obsolete running registry and no old artifact was uploaded.

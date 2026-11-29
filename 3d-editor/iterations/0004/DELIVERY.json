@@ -12,7 +12,7 @@
   "prepared_studio_version": "0.4.2",
   "rust_tests": 74,
   "launcher_tests": 4,
-  "handover_helper_tests": 6,
+  "handover_helper_tests": 8,
   "real_codex_gui": "run-d734850449",
   "live_collaboration_gui": "run-96a9ebe8bf",
   "gui_regression": "run-810dc959b8",
@@ -22,5 +22,9 @@
   "release_published": false,
   "release_handoff": "RELEASE-HANDOFF.md",
   "scope_and_signature_independently_verified": true,
-  "remote_main_verified": true
+  "remote_main_verified": true,
+  "kdev_worker_config_commit": "5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a",
+  "kdev_worker_config_signed": true,
+  "kdev_worker_config_on_disk": "native source route installed and validated",
+  "kdev_core_activation": "pending: kdev restart requires raphael sudo rights unavailable to chad"
 }

@@ -29,3 +29,7 @@ The prepared package is Studio 0.4.2 with native editor 0.2.0; it has not been a
 ## Executed source handover
 
 K-Dev returned HTTP 200 for signed commit `3f32b34f184a7cec3bc7f90cbdeaafe1a04220fe`, 35 intended files pushed to `kdev`. Independent post-handover checks confirmed the signature header, exact committed path set, remote `main` matching the source commit, and identical staged blob IDs/modes for all 122 unrelated staged paths. Public receipt: DELIVERY.json. Source delivery does not satisfy the Mac/R2 release gate.
+
+## Builder activation preparation
+
+The native source route is now signed in the K-Dev repository as `5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a`. Config parser and source-path/resource/exclusion checks passed; all unrelated project settings and pending Omni Notes hunks were independently preserved. The scoped helper gained reviewed index-patch staging and Mac build-spec forwarding, with **8 passing helper tests**. Host activation remains blocked by actual OS sudo permissions, independently of the user's granted approval. See RELEASE-HANDOFF.md. No Mac build or R2 release is claimed.
