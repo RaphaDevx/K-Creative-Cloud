@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps &amp; Projekte — Kaufmann Advisory</title>
+<meta name="description" content="Alle Apps und Projekte von Kaufmann Advisory: macOS-Downloads (.dmg), iOS (TestFlight), Linux und Web-Apps. Beta-Versionen sind gekennzeichnet.">
+<meta name="theme-color" content="#121316">
+<link rel="stylesheet" href="style.css">
+<style>
+.top { padding: 128px 0 36px; }
+.top h1 { font-size: clamp(42px, 8vw, 88px); margin: 14px 0 18px; }
+.top p { color: var(--txt-2); font-size: clamp(17px, 2vw, 21px); max-width: 52ch; }
+
+.bar { position: sticky; top: 76px; z-index: 20; margin: 8px 0 28px; padding: 8px; border-radius: 999px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; width: fit-content; max-width: 100%; }
+.bar::-webkit-scrollbar { display: none; }
+.chip { font: inherit; font-size: 14px; font-weight: 600; color: var(--txt-2); background: none; border: 0; padding: 9px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.chip { min-height:44px; }
+.chip:active { transform:scale(.98); }
+.chip:hover { color: var(--txt); background: rgba(255, 255, 255, 0.07); }
+.chip[aria-pressed='true'] { color: #fff; background: linear-gradient(180deg, var(--bordeaux-hi), var(--bordeaux-lo)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 16px rgba(123, 30, 58, 0.5); }
+.chip .n { opacity: 0.6; margin-left: 6px; font-weight: 500; }
+
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--txt-3); margin-bottom: 22px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+.grid { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 40px; }
+.app { padding: 28px; display: flex; flex-direction: column; gap: 18px; border-radius: var(--r-xl); }
+.app[hidden] { display: none; }
+.head { display: flex; gap: 16px; align-items: center; }
+.tile { width: 56px; height: 56px; border-radius: 17px; flex-shrink: 0; display: grid; place-items: center; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; color: #fff;
+  background: linear-gradient(150deg, #3a3b43, #1b1c20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+.tile.hot { background: linear-gradient(150deg, var(--bordeaux-hi), var(--bordeaux-lo)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 24px rgba(123, 30, 58, 0.5); }
+.head h2 { font-size: 26px; letter-spacing: -0.025em; }
+.head .tag { font-size: 13px; color: var(--txt-3); margin-top: 2px; }
+.desc { color: var(--txt-2); font-size: 15px; }
+
+.plats { display: grid; gap: 10px; }
+.plat { padding: 14px 16px; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); display: grid; gap: 10px; }
+.plat[hidden] { display: none; }
+.plat-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.os { font-weight: 700; font-size: 15px; }
+.meta { font-size: 12.5px; color: var(--txt-3); margin-left: auto; text-align: right; }
+.badge { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid; }
+.badge.beta { color: #fff; border-color: rgba(214, 90, 124, 0.7); background: linear-gradient(180deg, rgba(164, 42, 78, 0.85), rgba(95, 20, 45, 0.85)); box-shadow: 0 0 14px rgba(164, 42, 78, 0.45); }
+.badge.live { color: var(--txt); border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.beta { background: var(--bordeaux-hi); box-shadow: 0 0 10px var(--bordeaux-hi); }
+.dot.live { background: rgba(255, 255, 255, 0.7); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { font-size: 12.5px; color: var(--txt-3); }
+
+.empty { padding: 40px; text-align: center; color: var(--txt-2); display: none; }
+.empty.show { display: block; }
+
+@media (max-width: 820px) {
+  .grid { grid-template-columns: 1fr; }
+  .bar { top: 70px; }
+  .meta { margin-left: 0; text-align: left; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+
+<div class="nav-wrap">
+  <nav class="nav glass" aria-label="Hauptnavigation">
+    <a class="brand" href="index.html"><i></i>Kaufmann <span class="long">Advisory</span></a>
+    <a class="link" href="index.html#leistungen">Leistungen</a>
+    <a class="link opt" href="index.html#vorgehen">Vorgehen</a>
+    <a class="link" href="apps.html" aria-current="page">Apps &amp; Projekte</a>
+  </nav>
+</div>
+
+<main>
+  <header class="top wrap">
+    <span class="eyebrow">Apps &amp; Projekte</span>
+    <h1>Alles an einem Ort.</h1>
+    <p>Jedes Projekt mit allen Plattformen: macOS-Downloads als .dmg, iOS über TestFlight, Linux und Web-Apps zum direkten Öffnen.</p>
+  </header>
+
+  <div class="wrap">
+    <p style="margin-bottom:24px;color:var(--txt-2)">Neu: <a class="btn sm btn-glass" href="omnisphere.html">Omnisphere · Notizen und Code</a></p>
+    <div class="bar glass" role="group" aria-label="Filter" id="filters"></div>
+    <div class="legend">
+      <span><i class="dot beta"></i>Beta: funktioniert, kann aber noch Fehler haben</span>
+      <span><i class="dot live"></i>Stabil: für den normalen Gebrauch freigegeben</span>
+      <span>In Entwicklung: noch kein freigegebenes Release</span>
+    </div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <div class="empty glass" id="empty">Für diesen Filter gibt es noch keine Einträge.</div>
+  </div>
+</main>
+
+<footer>
+  <p>© Kaufmann Advisory · kaufmannadvisory.ch · <a href="https://github.com/RaphaDevx" target="_blank" rel="noopener">GitHub</a></p>
+</footer>
+
+<script>
+/* Katalog. Versionen und Download-Dateien kommen aus releases.json (Single Source of Truth).
+   status: 'beta' | 'live'. kind: dmg (Release-Key) | link (feste URL) | pending (Link folgt). */
+const CATALOG = [
+  { name: 'Prometheus', short: 'PR', tag: 'KI-Assistent · eigener Server',
+    desc: 'Dein KI-Assistent in der Mac-Notch: Chat und Agentenstatus, Server-Suche, Ressourcenübersicht und verfügbare Anbieterlimits. Benötigt einen eingerichteten Prometheus-Brain-Server. Frühe Beta; Cluster und autonome Systemupdates sind noch in Entwicklung.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'prometheus' }] },
+  { name: 'Omnicode', short: 'OC', hot: true, group: 'Omnisphere', tag: 'Omnisphere · Datei- & Code-Editor',
+    desc: 'Nativer Rust-Editor mit vertrautem VS-Code-Arbeitslayout. Dateien und Code in einer eigenständigen App bearbeiten.',
+    platforms: [{ os: 'macOS', status: 'development', kind: 'dmg', key: 'omnicode', unavailable: 'Release in Vorbereitung' }] },
+  { name: 'Omni Notes', short: 'ON', hot: true, group: 'Omnisphere', tag: 'Omnisphere · Notizen & Handschrift',
+    desc: 'Frühe Beta eines lokalen Notizeditors: Text, druckabhängige Stiftstriche, Versionen und Zweige. Notizpakete manuell importieren und exportieren. Entwickelt als eigenständige Goodnotes-Alternative.',
+    platforms: [{ os: 'macOS', status: 'development', kind: 'dmg', key: 'omni-notes', unavailable: 'Release in Vorbereitung' },
+      { os: 'iOS', status: 'development', kind: 'pending', label: 'iPhone & iPad in Vorbereitung', note: 'SwiftUI/PencilKit-Grundlagen · noch kein TestFlight-Release' }] },
+  { name: 'K-Creative Studio', short: 'KC', hot: true, tag: 'Creative Suite',
+    desc: 'Kreativ-Suite mit nativem 3D-Editor und Live-KI: Befehle und Objektänderungen mitverfolgen, pausieren, selbst bearbeiten und einzelne KI-Änderungen zurücknehmen. Live-KI ab Version 0.4.2 für Apple Silicon; weitere Plattformen in Vorbereitung.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'k-creative' }] },
+  { name: 'K-DAW', short: 'DAW', tag: 'Musikproduktion',
+    desc: 'Musikproduktion und DJ-App mit KI. Tracks aus Textvorgaben erzeugen, MIDI-Controller lernen und live mixen.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'k-daw' }] },
+  { name: 'K-Learning', short: 'KL', hot: true, tag: 'Lernplattform',
+    desc: 'Lernkarten, Übungen und Prüfungssimulationen mit Spaced Repetition. Ein Konto für alle Plattformen.',
+    platforms: [
+      { os: 'macOS', status: 'live', kind: 'dmg', key: 'k-learning' },
+      { os: 'iOS', status: 'beta', kind: 'pending', label: 'TestFlight', note: 'iPhone &amp; iPad · iOS 16+ · TestFlight-Link folgt' },
+      { os: 'Web', status: 'live', kind: 'link', label: 'App öffnen', href: 'https://k-learning.pages.dev/', note: 'k-learning.pages.dev · läuft im Browser' } ] },
+  { name: 'Piggy', short: 'PG', tag: 'Finanzen',
+    desc: 'Ausgaben erfassen mit Belegscan und KI-Kategorisierung. Beleg fotografieren, Zusammenfassung erhalten, geräteübergreifend synchron.',
+    platforms: [
+      { os: 'iOS', status: 'beta', kind: 'pending', label: 'TestFlight', note: 'iPhone · iOS 16+ · TestFlight-Link folgt' },
+      { os: 'Web', status: 'live', kind: 'link', label: 'App öffnen', href: 'https://piggy-38h.pages.dev', note: 'piggy-38h.pages.dev · läuft im Browser' } ] },
+  { name: 'K-Cloud', short: 'KCl', tag: 'Sync-Dienst',
+    desc: 'Privater NAS-Sync mit Menüleisten-App. Hält einen lokalen Ordner mit der Synology-NAS synchron, mit automatischer Konfliktbehandlung.',
+    platforms: [
+      { os: 'macOS', status: 'live', kind: 'dmg', key: 'k-cloud' },
+      { os: 'Linux', status: 'live', kind: 'linux', key: 'k-cloud' } ] },
+  { name: 'K-Dev Dashboard', short: 'KD', tag: 'Entwickler-Werkzeug',
+    desc: 'Build-Dashboard für iOS-, macOS- und Web-Apps. Live-Terminal, Build-Logs und EAS-Pipeline in einem nativen Fenster.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'k-dev-dashboard' }] },
+  { name: 'K-AI Dashboard', short: 'KAI', tag: 'KI-Oberfläche',
+    desc: 'Desktop-Oberfläche für den eigenen KI-Stack. Skills, Memory und Verlauf durchsuchen, verbunden mit dem K-AI-Server im Heimnetz oder per Tailscale.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'k-ai-dashboard' }] },
+  { name: 'K-Research', short: 'KR', tag: 'Recherche',
+    desc: 'Recherche-Dashboard für akademische Projekte. Quellen, Kapitel und Forschungsfragen als Netzwerk mit Abstracts und PDF-Status.',
+    platforms: [{ os: 'macOS', status: 'beta', kind: 'dmg', key: 'k-research' }] }
+];
+
+const FILTERS = ['Alle', 'Omnisphere', 'macOS', 'iOS', 'Linux', 'Web', 'Beta'];
+const state = { filter: location.hash === '#omnisphere' ? 'Omnisphere' : 'Alle', rel: null };
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v; else if (k === 'html') n.innerHTML = v; else n.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => n.append(c));
+  return n;
+};
+const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>';
+const ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 14L20 4M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5"/></svg>';
+
+function r2url(path) {
+  const r = state.rel; if (!r) return null;
+  const base = new URL(r.r2_base);
+  if (base.protocol !== 'https:') return null;
+  return new URL(path.split('/').map(encodeURIComponent).join('/'), base.origin + '/').href;
+}
+
+function btn(label, href, primary, icon, download) {
+  const a = el('a', { class: 'btn sm ' + (primary ? 'btn-primary' : 'btn-glass'), html: (icon || '') + ' ' });
+  a.append(label);
+  if (href) { a.href = href; if (download) a.setAttribute('download', ''); else { a.target = '_blank'; a.rel = 'noopener'; } }
+  else a.setAttribute('aria-disabled', 'true');
+  return a;
+}
+
+function statusFor(p) {
+  const release = state.rel && p.key ? state.rel.products[p.key] : null;
+  if (p.status === 'development' && p.kind === 'dmg' && release && ['universal', 'arm64', 'x64'].some(k => release[k])) {
+    return release.status === 'live' ? 'live' : 'beta';
+  }
+  return p.status;
+}
+
+function platformRow(p) {
+  const rel = state.rel && p.key ? state.rel.products[p.key] : null;
+  const btns = el('div', { class: 'btns' });
+  let meta = '', note = '';
+
+  if (p.kind === 'dmg') {
+    if (!rel) { btns.append(btn(p.unavailable || 'Download nicht erreichbar', null, false)); }
+    else {
+      meta = 'Version ' + rel.version;
+      const fileFor = { universal: ['Universal (.dmg)', 'Apple Silicon + Intel'], arm64: ['Apple Silicon (.dmg)', 'M1 und neuer'], x64: ['Intel (.dmg)', 'Intel-Macs'] };
+      const keys = ['universal', 'arm64', 'x64'].filter(k => rel[k]);
+      keys.forEach((k, i) => {
+        const version = rel['version_' + k];
+        const label = fileFor[k][0] + (version && version !== rel.version ? ' · Version ' + version : '');
+        btns.append(btn(label, r2url(rel[k]), i === 0, ICON_DL, true));
+      });
+      const chips = keys.map(k => fileFor[k][1]).join(' · ');
+      note = 'macOS ' + (rel.note && /macOS (\d+)\+/.exec(rel.note) ? /macOS (\d+)\+/.exec(rel.note)[1] : '12') + '+ · ' + chips + (keys.length === 1 && keys[0] === 'arm64' ? ' · Intel nicht verfügbar' : '');
+    }
+  } else if (p.kind === 'linux') {
+    if (!rel || !rel.linux_x86_64) { btns.append(btn(p.unavailable || 'Download nicht erreichbar', null, false)); }
+    else {
+      meta = 'Version ' + (rel.version_linux || rel.version);
+      btns.append(btn('Linux x86_64', r2url(rel.linux_x86_64), true, ICON_DL, true));
+      note = 'Ausführbare Datei für 64-Bit-Linux';
+    }
+  } else if (p.kind === 'link') {
+    btns.append(btn(p.label, p.href, true, ICON_OPEN, false));
+    note = p.note;
+  } else {
+    btns.append(btn(p.label, null, false));
+    note = p.note;
+  }
+
+  const status = statusFor(p);
+  const beta = status === 'beta';
+  const development = status === 'development';
+  const row = el('div', { class: 'plat', 'data-os': p.os, 'data-status': status },
+    el('div', { class: 'plat-top' },
+      el('span', { class: 'os' }, p.os),
+      el('span', { class: 'badge ' + (beta ? 'beta' : 'live') }, development ? 'In Entwicklung' : beta ? 'Beta' : 'Stabil'),
+      el('span', { class: 'meta' }, meta)),
+    btns,
+    el('span', { class: 'note', html: note }));
+  return row;
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.replaceChildren(...CATALOG.map(app =>
+    el('article', { class: 'app glass' + (app.hot ? ' tint' : ''), 'data-name': app.name, 'data-group': app.group || '' },
+      el('div', { class: 'head' },
+        el('div', { class: 'tile' + (app.hot ? ' hot' : '') }, app.short),
+        el('div', {}, el('h2', {}, app.name), el('div', { class: 'tag' }, app.tag))),
+      el('p', { class: 'desc' }, app.desc),
+      ...(app.group === 'Omnisphere' ? [el('a', { class: 'btn sm btn-glass', href: 'omnisphere.html#' + (app.name === 'Omnicode' ? 'omnicode' : 'omni-notes') }, 'Produkt & Entwicklungsstand')] : []),
+      el('div', { class: 'plats' }, app.platforms.map(platformRow)))));
+  applyFilter();
+}
+
+function matches(row, f) {
+  if (f === 'Alle') return true;
+  if (f === 'Beta') return row.dataset.status === 'beta';
+  return row.dataset.os === f;
+}
+
+function applyFilter() {
+  const f = state.filter;
+  let visible = 0;
+  document.querySelectorAll('.app').forEach(card => {
+    let any = false;
+    card.querySelectorAll('.plat').forEach(row => { const m = f === 'Omnisphere' ? card.dataset.group === 'Omnisphere' : matches(row, f); row.hidden = !m; any = any || m; });
+    card.hidden = !any; if (any) visible++;
+  });
+  document.getElementById('empty').classList.toggle('show', visible === 0);
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.f === f)));
+}
+
+function counts() {
+  const all = CATALOG.flatMap(a => a.platforms);
+  return f => f === 'Alle' ? CATALOG.length
+    : f === 'Omnisphere' ? CATALOG.filter(a => a.group === 'Omnisphere').length
+    : f === 'Beta' ? CATALOG.filter(a => a.platforms.some(p => statusFor(p) === 'beta')).length
+    : CATALOG.filter(a => a.platforms.some(p => p.os === f)).length;
+}
+
+function buildFilters() {
+  const c = counts();
+  const bar = document.getElementById('filters');
+  FILTERS.forEach(f => {
+    const b = el('button', { class: 'chip', type: 'button', 'data-f': f, 'aria-pressed': String(f === state.filter) }, f, el('span', { class: 'n' }, String(c(f))));
+    b.addEventListener('click', () => { state.filter = f; applyFilter(); });
+    bar.append(b);
+  });
+}
+
+(async () => {
+  try {
+    const r = await fetch('releases.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    state.rel = await r.json();
+  } catch (e) { console.warn('[releases] releases.json konnte nicht geladen werden', e); }
+  buildFilters();
+  render();
+})();
+</script>
+</body>
+</html>
