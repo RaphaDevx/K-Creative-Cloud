@@ -18,7 +18,7 @@
   "gui_regression": "run-810dc959b8",
   "modeling_regression": "run-b357a6bd16",
   "translation_regression": "run-171ec60e8c",
-  "mac_editor_check": "75 native tests requested after socket portability correction",
+  "mac_editor_check": "75 Rust tests passed on macOS; Metal viewport and live bridge verified",
   "release_published": false,
   "release_handoff": "RELEASE-HANDOFF.md",
   "scope_and_signature_independently_verified": true,
@@ -39,5 +39,27 @@
       "status": "failed",
       "reason": "Mac inherited nonblocking mode on accepted TCP sockets caused partial-frame EOF; fixed with explicit blocking connection workers and a fragmented-request regression test"
     }
-  ]
+  ],
+  "mac_candidate_job": "0553691034cc9c8b",
+  "mac_source_commit": "076531f65aac1860d0c4d7a4721e6d3ddf2073e6",
+  "native_mac_check": {
+    "backend": "Metal",
+    "live_bridge": true,
+    "objects": 1,
+    "ok": true,
+    "painted_frames": 8,
+    "revision": 1,
+    "version": "0.2.0"
+  },
+  "candidate_package_verified": true,
+  "minimum_macos": "13.0",
+  "apple_notarization": {
+    "status": "Accepted",
+    "submission_id": "d44262f1-e815-48cc-abc5-71fc3c54b60a",
+    "staple_validated": true,
+    "gatekeeper": "Notarized Developer ID"
+  },
+  "r2_uploader_commit": "2dd2affa3dbb709c4a4188ab5fccbb1839ba2fed",
+  "r2_upload_tests": 12,
+  "r2_publish_status": "Legacy uploader returned HTTP 413; no files published. Signed streaming S3 uploader awaits Core restart."
 }

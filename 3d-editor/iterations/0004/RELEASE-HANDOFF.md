@@ -2,6 +2,14 @@
 
 User explicitly authorizes finishing live AI editing and publishing the resulting Mac app on R2.
 
+## Current status — notarized candidate ready; uploader activation pending
+
+Mac candidate **0553691034cc9c8b**, source commit **076531f65aac1860d0c4d7a4721e6d3ddf2073e6**, passed all 75 Rust tests, actual Metal GUI startup (8 viewport paints, live bridge), Apple code signature checks, accepted notarization, staple validation and Gatekeeper. Downloaded candidate ZIP independently matched the worker SHA-256, contained executable arm64 native editor, matching 0.4.2 bundle identity, and verified native launcher/main/preload code inside app.asar. Evidence: MAC-CANDIDATE.json.
+
+Publication attempted through the required K-Dev API but its old Cloudflare REST uploader rejected both 312 MiB packages with **HTTP 413**. No binary or feed was published. The platform uploader has been corrected to stream SigV4-signed S3 PUT requests to R2, preserving credentials in the service. Twelve uploader/publisher tests pass, including a file above 100 MiB and an independent signature comparison against curl. Fix signed via K-Dev as **2dd2affa3dbb709c4a4188ab5fccbb1839ba2fed**; no user credentials or token permissions were changed.
+
+**Next required host action: `kdev restart` as raphael**, to load the signed uploader. No Mac rebuild is needed. Afterwards POST `/api/worker-jobs/0553691034cc9c8b/publish` again, then independently download/hash the public artifacts and inspect the public package using the prepared verification scripts under `/tmp/kcreative-native-release/` (or reproduce the recorded checks). Only mark the public release complete after actual R2 verification. The user has already authorized publication; do not ask again for release approval or bypass the host's sudo restriction.
+
 ## Prepared in the project
 
 - Native GUI: real shared document, MCP tools, Codex prompt runner, attributed commands and object changes, pause/resume/stop, automatic pause on user edits, safe selective reversal.

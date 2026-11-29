@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "job_id": "0553691034cc9c8b",
+  "zip_sha256": "f4549627e811edb9adc52712f9cc1aac765037b7a6b76ec543f7e7f08025a12c",
+  "zip_bytes": 326384885,
+  "native_mac_check": {
+    "backend": "Metal",
+    "live_bridge": true,
+    "objects": 1,
+    "ok": true,
+    "painted_frames": 8,
+    "revision": 1,
+    "version": "0.2.0"
+  },
+  "native_binary_in_zip": true,
+  "native_binary_architecture": "arm64",
+  "bundle_identifier": "cloud.k-creative.studio",
+  "minimum_macos": "13.0",
+  "launcher_in_asar": true
+}
