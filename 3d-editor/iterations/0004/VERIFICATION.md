@@ -25,3 +25,7 @@ The egui RGB widget normalized floating-point values even when idle, causing a f
 Native scene functionality is verified locally. Mac compilation/Metal, packaging, Apple signing/notarization and public R2 verification remain required and **unmet**. Current K-Dev worker source inclusion is desktop/studio only and its config is captured at Core startup. The explicit source/prebuild change and concrete builder/publication steps are in KDEV-WORKER-CONFIG.json and RELEASE-HANDOFF.md. This project session does not start/restart Dashboard, perform SSH/local production builds, or upload arbitrary binaries around that workflow.
 
 The prepared package is Studio 0.4.2 with native editor 0.2.0; it has not been advertised as publicly available. Existing unrelated brand staging and pending work outside the handover scope must be preserved. The desktop wrapper already had pending release/security/dependency work at the start; required current wrapper configuration and portable backend preparation are included in the reviewed handover scope, without claiming their Mac release has passed.
+
+## Executed source handover
+
+K-Dev returned HTTP 200 for signed commit `3f32b34f184a7cec3bc7f90cbdeaafe1a04220fe`, 35 intended files pushed to `kdev`. Independent post-handover checks confirmed the signature header, exact committed path set, remote `main` matching the source commit, and identical staged blob IDs/modes for all 122 unrelated staged paths. Public receipt: DELIVERY.json. Source delivery does not satisfy the Mac/R2 release gate.

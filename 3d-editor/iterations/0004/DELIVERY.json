@@ -1,0 +1,26 @@
+{
+  "project": "kcreative",
+  "branch": "main",
+  "source_commit": "3f32b34f184a7cec3bc7f90cbdeaafe1a04220fe",
+  "signed": true,
+  "pushed": [
+    "kdev"
+  ],
+  "source_files": 35,
+  "foreign_staged_paths_preserved": 122,
+  "native_editor_version": "0.2.0",
+  "prepared_studio_version": "0.4.2",
+  "rust_tests": 74,
+  "launcher_tests": 4,
+  "handover_helper_tests": 6,
+  "real_codex_gui": "run-d734850449",
+  "live_collaboration_gui": "run-96a9ebe8bf",
+  "gui_regression": "run-810dc959b8",
+  "modeling_regression": "run-b357a6bd16",
+  "translation_regression": "run-171ec60e8c",
+  "mac_editor_check": "pending K-Dev native source route activation",
+  "release_published": false,
+  "release_handoff": "RELEASE-HANDOFF.md",
+  "scope_and_signature_independently_verified": true,
+  "remote_main_verified": true
+}
