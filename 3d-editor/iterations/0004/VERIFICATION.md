@@ -1,5 +1,7 @@
 # Iteration 0004 verification — 29 November 2026
 
+**Completed:** Studio 0.4.2 with native editor 0.2.0 is signed, notarized and published on R2. Public DMG/ZIP bytes and packaged launcher independently verified. See PUBLIC-RELEASE.json. Earlier boundary/activation paragraphs below describe historical states.
+
 ## Native source and integration
 
 - `scripts/check-native.sh`: formatting, locked headless tests, desktop Clippy with warnings denied, and locked desktop tests passed. **74 distinct Rust tests**, run with and without desktop support, not counted twice. Fourteen new live/MCP/reversal tests include real TCP transport, wrong credentials, malformed/oversized requests, expired queued requests, session revocation, revision/scene conflicts, attribution, selective reversal and actual stdio MCP subprocess framing.
@@ -47,3 +49,7 @@ The corrected transport also passed the real GUI collaboration smoke again (`run
 Candidate 0553691034cc9c8b passed **75 Rust tests on macOS**, actual native Metal rendering (8 paints), live bridge startup, application and DMG signature checks, Apple notarization (Accepted), staple validation and Gatekeeper. An independently downloaded ZIP matched its worker SHA-256 and verified arm64 executable mode/header, stable bundle ID/version, and the actual native launcher code inside app.asar. See MAC-CANDIDATE.json. Minimum macOS in the packaged Info.plist is 13.0.
 
 The attempted R2 publication failed with HTTP 413 in the legacy Cloudflare REST upload path. The feed was withheld and no artifacts were uploaded. Platform fix 2dd2affa3dbb709c4a4188ab5fccbb1839ba2fed changes uploads to a streaming, payload-hashed SigV4 S3 PUT, using existing service credentials. Twelve tests pass, including independent curl signature equivalence, streaming over the REST gateway-size threshold, unverified-token rejection, and failed-upload/feed safety. A synthetic test identifier initially triggered gitleaks; the test now explicitly derives its fake identifier from public fixture text. The unchanged secret gate then passed. Activation needs the host operator's Core restart; public R2 verification remains open.
+
+## Public release completed
+
+After the user restarted Core (PID 20774), the signed streaming uploader published candidate 0553691034cc9c8b through the mandatory K-Dev publication API. Receipt: done, all three objects uploaded at 2026-11-29T22:34:14.718Z. Canonical public latest-mac.yml reports 0.4.2. Both public packages were downloaded in full; byte counts, SHA-512 against the public feed and SHA-256 against worker metadata match. Public ZIP inspection reconfirmed executable arm64 native binary, bundle identity/version, macOS 13.0 minimum and actual launcher/preload/main in app.asar. PUBLIC-RELEASE.json records the results. Download metadata changes only k-creative; Intel remains explicitly 0.2.9. No website deployment is claimed. All five release gates are met.

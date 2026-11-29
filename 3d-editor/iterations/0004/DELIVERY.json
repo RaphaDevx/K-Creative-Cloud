@@ -19,14 +19,14 @@
   "modeling_regression": "run-b357a6bd16",
   "translation_regression": "run-171ec60e8c",
   "mac_editor_check": "75 Rust tests passed on macOS; Metal viewport and live bridge verified",
-  "release_published": false,
+  "release_published": true,
   "release_handoff": "RELEASE-HANDOFF.md",
   "scope_and_signature_independently_verified": true,
   "remote_main_verified": true,
   "kdev_worker_config_commit": "5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a",
   "kdev_worker_config_signed": true,
   "kdev_worker_config_on_disk": "native source route installed and validated",
-  "kdev_core_activation": "User ran kdev restart; new Core PID 3947392 verified",
+  "kdev_core_activation": "User restarted Core; active PID 20774 loaded streaming uploader",
   "candidate_requested_at": "2026-11-29T21:33:13.246201+00:00",
   "build_attempts": [
     {
@@ -61,5 +61,12 @@
   },
   "r2_uploader_commit": "2dd2affa3dbb709c4a4188ab5fccbb1839ba2fed",
   "r2_upload_tests": 12,
-  "r2_publish_status": "Legacy uploader returned HTTP 413; no files published. Signed streaming S3 uploader awaits Core restart."
+  "r2_publish_status": "done; public ZIP and DMG independently downloaded and SHA-256/SHA-512/size matched worker artifacts and public feed",
+  "public_release_verified": true,
+  "public_release_evidence": "PUBLIC-RELEASE.json",
+  "r2_publish_at": "2026-11-29T22:34:14.718Z",
+  "public_dmg_url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.4.2-arm64.dmg",
+  "download_metadata_commit": "b78e08959076df7add993872673b8adb3ca56015",
+  "download_metadata_signed": true,
+  "download_website_deployed": false
 }

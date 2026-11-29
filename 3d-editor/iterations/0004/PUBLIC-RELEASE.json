@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "job_id": "0553691034cc9c8b",
+  "version": "0.4.2",
+  "native_version": "0.2.0",
+  "native_mac_check": {
+    "backend": "Metal",
+    "live_bridge": true,
+    "objects": 1,
+    "ok": true,
+    "painted_frames": 8,
+    "revision": 1,
+    "version": "0.2.0"
+  },
+  "native_binary_in_zip": true,
+  "native_binary_architecture": "arm64",
+  "bundle_identifier": "cloud.k-creative.studio",
+  "minimum_macos": "13.0",
+  "launcher_in_asar": true,
+  "files": [
+    {
+      "name": "K-Creative-Studio-0.4.2-arm64-mac.zip",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.4.2-arm64-mac.zip",
+      "bytes": 326384885,
+      "sha256": "f4549627e811edb9adc52712f9cc1aac765037b7a6b76ec543f7e7f08025a12c",
+      "sha512": "WAE4d+Po51JgJ+gKfU6OBy/JfI966vXnhwRtRO9wv23bz9JptVNnUpptGLu8wPh1Te3MMaEXpAkEangXUxUuTQ=="
+    },
+    {
+      "name": "K-Creative-Studio-0.4.2-arm64.dmg",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.4.2-arm64.dmg",
+      "bytes": 326909729,
+      "sha256": "7bd362bc3a5d40e34a990c6a9716bb466d4f9e1d21976a27379cb769469cb9f6",
+      "sha512": "40q+c2lRMZyGwVQtAaA8rl957oZprjzOsOPU8l5q97ZITeNn0cG/oIiq80P6hCiotPbxmQJK1hDVKBmAHic+WA=="
+    }
+  ]
+}
