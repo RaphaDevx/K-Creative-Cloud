@@ -18,7 +18,7 @@
   "gui_regression": "run-810dc959b8",
   "modeling_regression": "run-b357a6bd16",
   "translation_regression": "run-171ec60e8c",
-  "mac_editor_check": "pending K-Dev native source route activation",
+  "mac_editor_check": "requested via K-Dev candidate build",
   "release_published": false,
   "release_handoff": "RELEASE-HANDOFF.md",
   "scope_and_signature_independently_verified": true,
@@ -26,5 +26,6 @@
   "kdev_worker_config_commit": "5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a",
   "kdev_worker_config_signed": true,
   "kdev_worker_config_on_disk": "native source route installed and validated",
-  "kdev_core_activation": "pending: kdev restart requires raphael sudo rights unavailable to chad"
+  "kdev_core_activation": "User ran kdev restart; new Core PID 3947392 verified",
+  "candidate_requested_at": "2026-11-29T21:33:13.246201+00:00"
 }
