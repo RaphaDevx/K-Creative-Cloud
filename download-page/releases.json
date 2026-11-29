@@ -2,10 +2,13 @@
   "r2_base": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev",
   "products": {
     "k-creative": {
-      "version": "0.2.9",
-      "arm64": "k-creative/K-Creative Studio-0.2.9-arm64.dmg",
+      "version": "0.4.2",
+      "arm64": "k-creative/K-Creative-Studio-0.4.2-arm64.dmg",
       "x64": "k-creative/K-Creative Studio-0.2.9.dmg",
-      "note": "macOS 12+ · Apple Silicon + Intel · Auto-Update"
+      "note": "macOS 13+ · Apple Silicon · Signiert & notarisiert · Live-KI im nativen 3D-Editor · Intel: ältere Version 0.2.9",
+      "version_x64": "0.2.9",
+      "sha256": "7bd362bc3a5d40e34a990c6a9716bb466d4f9e1d21976a27379cb769469cb9f6",
+      "bytes": 326909729
     },
     "k-daw": {
       "version": "0.2.1",
