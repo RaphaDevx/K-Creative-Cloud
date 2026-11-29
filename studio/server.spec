@@ -5,6 +5,7 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 root = Path(SPECPATH)
 datas = [(str(root / name), name if (root / name).is_dir() else '.')
          for name in ['index.html', 'live.html', 'static'] if (root / name).exists()]
+datas.append((str(root.parent / 'desktop/package.json'), 'desktop'))
 datas.append((str(root.parent / 'packages/integrations'), 'packages/integrations'))
 datas.append((str(root.parent / 'candidates/creative-assistant'), 'candidates/creative-assistant'))
 binaries = []

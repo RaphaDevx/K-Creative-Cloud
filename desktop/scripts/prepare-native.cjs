@@ -23,6 +23,10 @@ module.exports = async context => {
   }
   // Package the actual portable backend and resources rather than legacy-only PyInstaller.
   run('bash', [path.join(repo, 'desktop/scripts/build-backend.sh')], { cwd: repo, env });
+  const { checkBackend } = require('./check-backend.cjs');
+  const version = JSON.parse(fs.readFileSync(path.join(context.packager.projectDir, 'package.json'), 'utf8')).version;
+  const backendEvidence = await checkBackend({command: path.join(repo, 'studio/dist/k-creative-server'), resources: path.join(repo, 'studio/dist/resources'), version, env});
+  console.log('PACKAGED_BACKEND_CHECK_PASSED', JSON.stringify(backendEvidence));
   run('cargo', ['test', '--manifest-path', manifest, '--locked'], { cwd: repo, env });
   run('cargo', ['build', '--manifest-path', manifest, '--release', '--locked'], { cwd: repo, env });
   const binary = path.join(repo, '3d-editor/target/release/3d-editor');

@@ -212,7 +212,8 @@ async def editor():
 
 @router.get("/api/creative/health")
 async def health():
-    return {"service": "k-creative", "version": "0.4.0"}
+    from creative_version import release_version
+    return {"service": "k-creative", "version": release_version()}
 
 
 @router.get('/api/creative/tools')
