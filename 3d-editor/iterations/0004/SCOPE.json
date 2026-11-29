@@ -1,0 +1,15 @@
+[
+  "3d-editor",
+  "docs/adr/0010-native-live-ai-editing.md",
+  "desktop/native-editor.js",
+  "desktop/scripts/prepare-native.cjs",
+  "desktop/scripts/test-native-editor.cjs",
+  "desktop/scripts/validate.js",
+  "desktop/scripts/build-backend.sh",
+  "desktop/scripts/prepare-mac-media.sh",
+  "desktop/dashboard.html",
+  "desktop/main.js",
+  "desktop/preload.js",
+  "desktop/package.json",
+  "desktop/package-lock.json"
+]

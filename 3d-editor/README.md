@@ -45,6 +45,16 @@ Neue Szene erstellt einen bearbeitbaren Würfel. Links Objekte hinzufügen/ausw�
 
 Ungespeicherte Änderungen werden vor Neu/Öffnen/Schliessen abgefragt. Noch nicht angewandte Inspektorfelder sind ein Entwurf und werden beim Auswahlwechsel verworfen. Für Tastaturbearbeitung haben Textfelder Vorrang vor Objekt-Shortcuts.
 
+## Gemeinsam mit KI bearbeiten
+
+Unten im geöffneten Editor einen Auftrag eingeben und **Mit Codex starten** wählen. Benötigt eine aktuelle lokal installierte Codex CLI und eine bestehende Anmeldung (`codex login`). Angewandte Änderungen erscheinen sofort im Modell; der Verlauf zeigt Akteur, exakte JSON-Befehle und Vorher/Nachher pro Objekt. Öffentliche KI-Antworten und abgewiesene Befehle erscheinen im KI-Protokoll. Private Modellüberlegungen werden nicht angezeigt.
+
+**KI pausieren**, **Fortsetzen** und **Stoppen** steuern den Auftrag. Eigene angewandte Änderungen, Entwürfe im Inspektor und Modelliergesten pausieren automatisch. Verlauf lesen, Auswahl und Kamera bleiben bedienbar. Bei veralteter Revision muss die KI die Szene neu einlesen; Stop und Dokumentwechsel entziehen der Sitzung den Schreibzugriff. Noch nicht angewandte Entwürfe erst anwenden oder durch erneute Auswahl verwerfen, bevor Fortsetzen sinnvoll ist.
+
+Im aufgeklappten KI-Verlaufseintrag kann **Diesen KI-Schritt zurücknehmen** genau diesen Schritt zurücksetzen. Spätere Änderungen an anderen Objekten bleiben erhalten. Wurde ein betroffenes Objekt inzwischen selbst geändert, wird der Vorgang als Konflikt abgewiesen. Die Rücknahme lässt sich normal rückgängig machen.
+
+**Externe KI → Sitzung freigeben** erlaubt einen selbst verbundenen lokalen Agenten. **MCP-Konfiguration kopieren** liefert dessen stdio-Konfiguration. Sie gilt nur für das offene Fenster. Tools: `inspect` liefert Szene, Session und Revision; `apply` akzeptiert diese Identitäten und eine normale Befehlsgruppe. Das angegebene `actor`-Feld wird durch den Sitzungsakteur ersetzt. Das ist gemeinsame Bearbeitung im selben Fenster; eine verteilte Zusammenführung über mehrere Geräte ist weiterhin nicht enthalten.
+
 ## Headless-Befehle
 
 ```bash
@@ -68,7 +78,7 @@ Eine Befehlsgruppe für eine leere Datei mit Revision 0:
 }
 ```
 
-Weitere Aktionen: `import_mesh`, `transform`, `translate_objects`, `duplicate_objects`, `remove_objects`, `rename`, `color`, `visibility`, `duplicate`, `remove`, `extrude`, `inset`, `subdivide`, `move_vertex`, `move_edge`. Parameter stehen in `src/commands.rs`. `inspect` liefert die vollständige Szene mit Objekt-IDs und Verlauf. Gruppen sind atomar und revisionsgesichert; bei Fehlern wird die Ausgabedatei nicht überschrieben. Actor ist im lokalen CLI eine Herkunftsangabe, keine authentifizierte Identität. Es gibt noch keinen HTTP-/MCP-Server für diese neue Fachengine.
+Weitere Aktionen: `import_mesh`, `transform`, `translate_objects`, `duplicate_objects`, `remove_objects`, `rename`, `color`, `visibility`, `duplicate`, `remove`, `extrude`, `inset`, `subdivide`, `move_vertex`, `move_edge`. Parameter stehen in `src/commands.rs`. `inspect` liefert die vollständige Szene mit Objekt-IDs und Verlauf. Gruppen sind atomar und revisionsgesichert; bei Fehlern wird die Ausgabedatei nicht überschrieben. Actor ist im lokalen CLI eine Herkunftsangabe, keine authentifizierte Identität. Zusätzlich kann das offene Desktopfenster über den lokalen MCP-Adapter bearbeitet werden; dieser ersetzt keine öffentliche HTTP-API.
 
 ## Branding
 

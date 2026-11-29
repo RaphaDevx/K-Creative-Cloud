@@ -1,16 +1,16 @@
 {
   "name": "k-creative-desktop",
-  "version": "0.4.1",
-  "description": "K-Creative Studio — Open-Source Creative Cloud",
+  "version": "0.4.2",
+  "description": "K-Creative Studio \u2014 Open-Source Creative Cloud",
   "homepage": "https://github.com/RaphaDevx/K-Creative-Cloud",
   "author": "RaphaDevx",
   "main": "main.js",
   "scripts": {
-    "dev": "electron . --no-sandbox",
-    "dev:kiosk": "electron . --no-sandbox --kiosk",
-    "dev:debug": "electron . --no-sandbox --dev",
+    "dev": "electron .",
+    "dev:kiosk": "electron . --kiosk",
+    "dev:debug": "electron . --dev",
     "build": "electron-builder --linux AppImage deb",
-    "build:mac": "bash scripts/build-backend.sh && electron-builder --mac dmg",
+    "build:mac": "bash scripts/build-backend.sh && electron-builder --mac dmg zip --arm64",
     "build:win": "electron-builder --win nsis",
     "build:all": "electron-builder --linux AppImage deb --mac dmg --win nsis",
     "release": "electron-builder --publish always"
@@ -18,7 +18,7 @@
   "build": {
     "appId": "cloud.k-creative.studio",
     "productName": "K-Creative Studio",
-    "copyright": "Copyright © 2025 RaphaDevx",
+    "copyright": "Copyright \u00a9 2026 RaphaDevx",
     "directories": {
       "output": "release"
     },
@@ -41,8 +41,7 @@
         {
           "target": "dmg",
           "arch": [
-            "arm64",
-            "x64"
+            "arm64"
           ]
         },
         {
@@ -84,7 +83,8 @@
       "dashboard.html",
       "icon-designer.html",
       "logo-creator.html",
-      "!node_modules/.cache"
+      "!node_modules/.cache",
+      "native-editor.js"
     ],
     "extraFiles": [
       {
@@ -102,35 +102,44 @@
         "to": "k-creative-server"
       },
       {
-        "from": "../studio/live.html",
-        "to": "live.html"
+        "from": "../studio/dist/resources/creative-core",
+        "to": "creative-core"
       },
       {
-        "from": "../studio/index.html",
-        "to": "index.html"
+        "from": "../studio/dist/resources/bin",
+        "to": "bin"
       },
       {
-        "from": "../studio/static",
-        "to": "static"
+        "from": "../studio/dist/resources/models",
+        "to": "models"
       },
       {
-        "from": "../studio/workers",
-        "to": "workers"
+        "from": "../studio/dist/resources/licenses",
+        "to": "licenses"
       },
       {
-        "from": "../studio/headless",
-        "to": "headless"
+        "from": "../3d-editor/target/release/3d-editor",
+        "to": "bin/3d-editor"
       }
-    ]
+    ],
+    "beforePack": "scripts/prepare-native.cjs"
   },
   "dependencies": {
-    "chokidar": "^3.6.0",
+    "@sentry/electron": "8.1.0",
+    "chokidar": "5.0.0",
     "electron-log": "^5.2.1",
-    "electron-updater": "^6.3.9",
-    "@sentry/electron": "^5.6.0"
+    "electron-updater": "6.8.9"
   },
   "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "24.13.3"
+    "electron": "44.6.0",
+    "electron-builder": "26.15.3"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "@electron/get": "5.1.0"
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

@@ -8,6 +8,9 @@ use std::path::Path;
 fn run() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("mcp") if args.len() == 3 && args[1] == "--connect" => {
+            editor_3d::agent::mcp(Path::new(&args[2]))
+        }
         Some("new") if args.len() == 2 => {
             persistence::save(Path::new(&args[1]), &Document::default())
         }

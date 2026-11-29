@@ -426,6 +426,62 @@ impl Document {
         self.record(&before, "edit", group, revision);
         Ok(())
     }
+    /// Reverse one edit at object granularity, preserving all independent edits.
+    /// Changed touched objects are an explicit conflict, never overwritten.
+    pub fn revert_entry(&mut self, entry_id: &str) -> Result<()> {
+        let entry = self
+            .history
+            .iter()
+            .find(|entry| entry.id == entry_id)
+            .ok_or("Verlaufseintrag nicht gefunden.")?
+            .clone();
+        if entry.kind != "edit" || entry.changes.is_empty() {
+            return Err("Nur Bearbeitungsgruppen können gezielt rückgängig gemacht werden.".into());
+        }
+        let revision = self.next_revision()?;
+        let mut candidate = self.scene.clone();
+        for change in &entry.changes {
+            let current = candidate
+                .objects
+                .iter()
+                .find(|object| object.id == change.object_id);
+            if current != change.after.as_ref() {
+                return Err("Konflikt: Ein betroffenes Objekt wurde inzwischen geändert. Neuere Änderungen bleiben erhalten.".into());
+            }
+        }
+        for change in &entry.changes {
+            candidate
+                .objects
+                .retain(|object| object.id != change.object_id);
+            if let Some(before) = &change.before {
+                candidate.objects.push(before.clone());
+            }
+        }
+        candidate.validate()?;
+        let before = std::mem::replace(&mut self.scene, candidate);
+        let label = format!("Schritt zurücknehmen: {}", entry.label);
+        self.undo.push(Checkpoint {
+            scene: before.clone(),
+            label: label.clone(),
+        });
+        if self.undo.len() > 100 {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+        self.record(
+            &before,
+            "revert",
+            CommandGroup {
+                expected_revision: self.revision,
+                actor: "local-user".into(),
+                task_path: vec!["Verlauf".into(), entry.id],
+                label,
+                commands: Vec::new(),
+            },
+            revision,
+        );
+        Ok(())
+    }
     pub fn undo(&mut self) -> Result<()> {
         self.travel(false)
     }

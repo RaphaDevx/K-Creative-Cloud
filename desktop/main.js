@@ -15,8 +15,13 @@
  */
 const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const { spawn } = require('child_process');
+const { launchNativeEditor } = require('./native-editor');
 const path = require('path');
 const http = require('http');
+const https = require('https');
+const net = require('net');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const fs   = require('fs');
 
 let mainWindow;
@@ -26,12 +31,14 @@ let watcher;
 const REPO_DIR    = path.join(__dirname, '..');
 const STUDIO_DIR  = path.join(__dirname, '..', 'studio');
 const ENGINE_DIR  = path.join(__dirname, '..', 'live_engine');
-const BACKEND_PORT    = 47200;
-const BACKEND_URL     = `http://localhost:${BACKEND_PORT}`;
-const LIVE_URL        = `${BACKEND_URL}/live`;
-const LOADING_URL     = `file://${path.join(__dirname, 'loading.html')}`;
-const DASHBOARD_URL   = `file://${path.join(__dirname, 'dashboard.html')}`;
-const DESIGNER_URL    = `file://${path.join(__dirname, 'icon-designer.html')}`;
+let BACKEND_PORT;
+let BACKEND_URL;
+let LIVE_URL;
+let backendReady = false;
+const BACKEND_TOKEN = crypto.randomBytes(32).toString('hex');
+const LOADING_URL = pathToFileURL(path.join(__dirname, 'loading.html')).href;
+const DASHBOARD_URL = pathToFileURL(path.join(__dirname, 'dashboard.html')).href;
+const DESIGNER_URL = pathToFileURL(path.join(__dirname, 'icon-designer.html')).href;
 const BRAND_DATA_FILE = path.join(app.getPath('userData'), 'k-creative-brand.json');
 
 const IS_KIOSK = process.argv.includes('--kiosk');
@@ -80,7 +87,7 @@ function loadLocalFlags() {
 async function fetchRemoteFlags() {
   return new Promise((resolve) => {
     const url = new URL(FLAGS_URL);
-    http.get({ hostname: url.hostname, path: url.pathname, headers: { 'User-Agent': 'K-Creative' } },
+    https.get({ hostname: url.hostname, path: url.pathname, timeout: 5000, headers: { 'User-Agent': 'K-Creative' } },
       (res) => {
         let data = '';
         res.on('data', d => data += d);
@@ -102,9 +109,10 @@ async function fetchRemoteFlags() {
 
 ipcMain.handle('get-feature-flags', () => _featureFlags);
 ipcMain.handle('get-version',       () => app.getVersion());
+ipcMain.handle('open-native-editor', () => launchNativeEditor({ app, dialog, repoDir: REPO_DIR }));
 
 // ── Dashboard IPC ─────────────────────────────────────────────────────────────
-ipcMain.on('navigate-to-live',      () => mainWindow?.loadURL(LIVE_URL));
+ipcMain.on('navigate-to-live', () => { if (backendReady) mainWindow?.loadURL(LIVE_URL); });
 ipcMain.on('navigate-to-dashboard', () => mainWindow?.loadURL(DASHBOARD_URL));
 
 ipcMain.handle('load-brand', () => {
@@ -118,9 +126,12 @@ ipcMain.handle('save-brand', (_e, data) => {
 });
 
 ipcMain.handle('export-icons', async (_e, files, platform) => {
+  if (!['ios', 'android', 'macos', 'windows', 'web', 'all', 'icon-designer'].includes(platform)) throw new Error('Invalid platform');
+  if (!Array.isArray(files) || files.length > 100) throw new Error('Invalid icon files');
   const dest = path.join(app.getPath('downloads'), `k-creative-icons-${platform}`);
   fs.mkdirSync(dest, { recursive: true });
   for (const { name, dataUrl } of files) {
+    if (typeof name !== 'string' || path.basename(name) !== name || !name.endsWith('.png') || !/^data:image\/png;base64,/.test(dataUrl)) throw new Error('Invalid icon');
     const buf = Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64');
     fs.writeFileSync(path.join(dest, name), buf);
   }
@@ -130,7 +141,7 @@ ipcMain.handle('export-icons', async (_e, files, platform) => {
 
 ipcMain.handle('save-file', async (_e, dataUrl, filename) => {
   const { filePath } = await dialog.showSaveDialog(mainWindow, {
-    defaultPath: path.join(app.getPath('downloads'), filename),
+    defaultPath: path.join(app.getPath('downloads'), path.basename(String(filename))),
     filters: [{ name: 'PNG Image', extensions: ['png'] }],
   });
   if (filePath) {
@@ -186,8 +197,7 @@ function sendLoadingStatus(type, msg, detail) {
 
 ipcMain.on('retry-backend', async () => {
   sendLoadingStatus('status', 'Starte Backend neu…');
-  await startBackend();
-  mainWindow?.loadURL(LIVE_URL);
+  if (await startBackend()) mainWindow?.loadURL(LIVE_URL);
 });
 ipcMain.on('open-logs', () => shell.openPath(log.transports.file.getFile().path));
 ipcMain.on('quit-app',  () => app.quit());
@@ -368,101 +378,110 @@ function initAutoUpdater() {
 }
 
 // ── Backend lifecycle ─────────────────────────────────────────────────────────
-function startBackend() {
-  return new Promise((resolve) => {
-    http.get(`${BACKEND_URL}/api/check`, (res) => {
-      if (res.statusCode === 200) {
-        log.info('[backend] Already running');
-        sendLoadingStatus('log', 'Server bereits aktiv');
-        resolve(true);
-      } else {
-        // Port occupied by another service (e.g. macOS AirPlay on 7000)
-        log.warn(`[backend] Port ${BACKEND_PORT} returns ${res.statusCode} — treating as unavailable`);
-        resolve(false);
-      }
-    }).on('error', () => {
-      log.info('[backend] Starting Python backend…');
-      sendLoadingStatus('status', 'Starte K-Creative Server…');
-
-      const serverBin = app.isPackaged
-        ? path.join(process.resourcesPath, 'k-creative-server')
-        : null;
-
-      const binExists = serverBin && fs.existsSync(serverBin);
-      if (serverBin && !binExists) {
-        log.warn('[backend] Bundled binary not found:', serverBin);
-        sendLoadingStatus('log', 'Gebündelter Server nicht gefunden — fallback auf python3');
-      }
-
-      const [cmd, args, cwd] = binExists
-        ? [serverBin, [], path.dirname(serverBin)]
-        : ['python3', ['server.py'], STUDIO_DIR];
-
-      sendLoadingStatus('log', binExists ? 'Starte k-creative-server…' : 'Starte python3 server.py…');
-
-      backendProcess = spawn(cmd, args, {
-        cwd,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        detached: false,
-        env: {
-          ...process.env,
-          K_CREATIVE_DIR:  path.join(app.getPath('home'), 'K-Creative'),
-          K_MUSIC_DIR:     path.join(app.getPath('music')),
-          K_CREATIVE_PORT: String(BACKEND_PORT),
-        },
-      });
-
-      backendProcess.stdout.on('data', d => {
-        const msg = d.toString().trim();
-        log.info('[backend]', msg);
-        sendLoadingStatus('log', msg.substring(0, 80));
-      });
-      backendProcess.stderr.on('data', d => {
-        const msg = d.toString().trim();
-        log.warn('[backend]', msg);
-        if (msg) sendLoadingStatus('log', msg.substring(0, 100));
-      });
-      backendProcess.on('error', (err) => {
-        log.error('[backend] spawn error:', err.message);
-      });
-      backendProcess.on('exit', (code) => log.warn('[backend] Exited with code', code));
-
-      let attempts = 0;
-      const MAX_ATTEMPTS = 240; // 120s at 500ms intervals
-      const poll = setInterval(() => {
-        const n = Math.round(attempts * 0.5);
-        if (n % 5 === 0) sendLoadingStatus('status', `Server startet… (${n}s)`);
-
-        http.get(`${BACKEND_URL}/api/check`, (res) => {
-          if (res.statusCode === 200) {
-            clearInterval(poll);
-            log.info('[backend] Ready');
-            sendLoadingStatus('status', 'Server bereit');
-            resolve(true);
-          }
-        }).on('error', () => {
-          if (++attempts > MAX_ATTEMPTS) {
-            clearInterval(poll);
-            log.error('[backend] Failed to start after 120s');
-            resolve(false);
-          }
-        });
-      }, 500);
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close(err => err ? reject(err) : resolve(port));
     });
   });
 }
 
+function probeBackend() {
+  return new Promise(resolve => {
+    const req = http.get(`${BACKEND_URL}/api/creative/health`, {
+      headers: { 'X-K-Creative-Token': BACKEND_TOKEN }, timeout: 1500,
+    }, res => {
+      let data = '';
+      res.on('data', chunk => { if (data.length < 65536) data += chunk; });
+      res.on('end', () => {
+        try { const body = JSON.parse(data); resolve(res.statusCode === 200 && body.service === 'k-creative' && body.version === app.getVersion()); }
+        catch { resolve(false); }
+      });
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
+}
+
+let startInFlight;
+function startBackend() {
+  if (!startInFlight) startInFlight = launchBackend().finally(() => { startInFlight = null; });
+  return startInFlight;
+}
+
+async function launchBackend() {
+  stopBackend();
+  backendReady = false;
+  try {
+    BACKEND_PORT = await freePort();
+    BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
+    LIVE_URL = `${BACKEND_URL}/creative`;
+    const webSession = mainWindow.webContents.session;
+    webSession.webRequest.onBeforeSendHeaders((details, callback) => {
+      const headers = { ...details.requestHeaders };
+      for (const key of Object.keys(headers)) { if (key.toLowerCase() === 'x-k-creative-token') delete headers[key]; }
+      if (new URL(details.url).origin === BACKEND_URL) headers['X-K-Creative-Token'] = BACKEND_TOKEN;
+      callback({ requestHeaders: headers });
+    });
+    await webSession.cookies.set({ url: BACKEND_URL, name: 'k_creative_session', value: BACKEND_TOKEN, httpOnly: true, sameSite: 'strict' });
+    const suffix = process.platform === 'win32' ? '.exe' : '';
+    const bundled = path.join(process.resourcesPath, `k-creative-server${suffix}`);
+    const python = path.join(REPO_DIR, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    if (app.isPackaged && !fs.existsSync(bundled)) throw new Error('Bundled backend is missing. Reinstall K-Creative.');
+    if (!app.isPackaged && !fs.existsSync(python)) throw new Error('Development .venv missing; run desktop/scripts/build-backend.sh.');
+    const resources = app.isPackaged ? process.resourcesPath : path.join(STUDIO_DIR, 'dist', 'resources');
+    const workspace = process.env.K_CREATIVE_DIR || path.join(app.getPath('documents'), 'K-Creative');
+    fs.mkdirSync(workspace, { recursive: true });
+    const core = app.isPackaged ? path.join(resources, `creative-core${suffix}`) : path.join(REPO_DIR, 'creative-core', 'target', 'release', `creative-core${suffix}`);
+    const env = { ...process.env, K_CREATIVE_DIR: workspace,
+      K_CREATIVE_STORE: path.join(workspace, 'native-projects'), K_CREATIVE_MEDIA: path.join(workspace, 'native-media'),
+      K_CREATIVE_CORE: core, K_CREATIVE_MODELS: path.join(resources, 'models'),
+      K_CREATIVE_PORT: String(BACKEND_PORT), K_CREATIVE_TOKEN: BACKEND_TOKEN,
+      K_MUSIC_DIR: app.getPath('music') };
+    const ffmpeg = path.join(resources, 'bin', `ffmpeg${suffix}`);
+    if (fs.existsSync(ffmpeg)) { env.K_CREATIVE_FFMPEG = ffmpeg; env.PATH = `${path.dirname(ffmpeg)}${path.delimiter}${env.PATH || ''}`; }
+    backendProcess = spawn(app.isPackaged ? bundled : python, app.isPackaged ? [] : [path.join(STUDIO_DIR, 'server.py')], {
+      cwd: workspace, env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32',
+    });
+    let spawnError;
+    backendProcess.once('error', err => { spawnError = err; });
+    backendProcess.stdout.on('data', d => log.info('[backend]', d.toString().trim()));
+    backendProcess.stderr.on('data', d => log.warn('[backend]', d.toString().trim()));
+    const child = backendProcess;
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline) {
+      if (spawnError) throw spawnError;
+      if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Backend exited (${child.exitCode || child.signalCode})`);
+      if (await probeBackend()) { backendReady = true; return true; }
+      sendLoadingStatus('status', 'Starte K-Creative…');
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    throw new Error('Backend did not become ready within 120 seconds.');
+  } catch (err) {
+    log.error('[backend]', err.message);
+    sendLoadingStatus('error', 'K-Creative konnte nicht starten.', err.message);
+    stopBackend();
+    return false;
+  }
+}
+
 function stopBackend() {
   if (backendProcess) {
-    backendProcess.kill('SIGTERM');
+    try {
+      if (process.platform !== 'win32') process.kill(-backendProcess.pid, 'SIGTERM');
+      else backendProcess.kill('SIGTERM');
+    } catch (err) { if (err.code !== 'ESRCH') log.warn('[backend] shutdown:', err.message); }
     backendProcess = null;
   }
 }
 
 // ── Chokidar hot-reload watcher ───────────────────────────────────────────────
-function startWatcher() {
+async function startWatcher() {
   let chokidar;
-  try { chokidar = require('chokidar'); }
+  try { chokidar = await import('chokidar'); }
   catch (e) { log.warn('[watcher] chokidar not available — hot-reload disabled'); return; }
 
   const WATCH = [
@@ -500,7 +519,7 @@ function createWindow() {
     height: 1080,
     minWidth:  1280,
     minHeight: 720,
-    title: 'K-Creative Live',
+    title: 'K-Creative Studio',
     backgroundColor: '#07060d',
     kiosk:      IS_KIOSK,
     fullscreen: IS_KIOSK,
@@ -508,7 +527,8 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      webSecurity: false,
+      webSecurity: true,
+      sandbox: true,
       preload: path.join(__dirname, 'preload.js'),
     },
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -517,12 +537,15 @@ function createWindow() {
 
   mainWindow.loadURL(LOADING_URL);
 
+  const allowedLocal = new Set([LOADING_URL, DASHBOARD_URL, DESIGNER_URL]);
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    let allowed = allowedLocal.has(url);
+    try { allowed ||= backendReady && new URL(url).origin === BACKEND_URL; } catch {}
+    if (!allowed) event.preventDefault();
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (!url.startsWith('http://localhost')) {
-      shell.openExternal(url);
-      return { action: 'deny' };
-    }
-    return { action: 'allow' };
+    try { if (new URL(url).protocol === 'https:') shell.openExternal(url).catch(err => log.warn(err.message)); } catch {}
+    return { action: 'deny' };
   });
 
   if (IS_DEV) mainWindow.webContents.openDevTools({ mode: 'detach' });
@@ -553,12 +576,12 @@ function buildMenu() {
     {
       label: 'Studio',
       submenu: [
+        { label: '3D-Editor · Live-KI', accelerator: 'CmdOrCtrl+Shift+3', click: () => launchNativeEditor({ app, dialog, repoDir: REPO_DIR }) },
         { label: 'Dashboard',        click: () => mainWindow?.loadURL(DASHBOARD_URL) },
         { label: 'Icon Designer',    click: () => mainWindow?.webContents.executeJavaScript("nav('designer')") },
-        { label: 'Live Interface',   click: () => mainWindow?.loadURL(LIVE_URL) },
-        { label: 'Studio (Classic)', click: () => mainWindow?.loadURL(BACKEND_URL) },
+        { label: 'Creative Workspace', click: () => { if (backendReady) mainWindow?.loadURL(LIVE_URL); } },
+        { label: 'Studio (Classic)', click: () => { if (backendReady) mainWindow?.loadURL(BACKEND_URL); } },
         { type: 'separator' },
-        { label: 'Im Browser öffnen', click: () => shell.openExternal(LIVE_URL) },
         { label: 'Log öffnen',        click: () => shell.openPath(log.transports.file.getFile().path) },
       ],
     },
@@ -567,70 +590,26 @@ function buildMenu() {
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
-if (process.platform === 'linux') {
-  app.commandLine.appendSwitch('no-sandbox');
-  app.commandLine.appendSwitch('enable-unsafe-swiftshader');
-  app.commandLine.appendSwitch('disable-gpu-sandbox');
-}
-
-// One GUI/backend process per installed app identity.
-const ownsInstance = app.requestSingleInstanceLock();
-if (!ownsInstance) app.quit();
-app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); } });
+const ownsWorkspace = app.requestSingleInstanceLock();
+if (!ownsWorkspace) app.quit();
+app.on('second-instance', () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
 app.whenReady().then(async () => {
-  if (!ownsInstance) return;
+  if (!ownsWorkspace) return;
   loadLocalFlags();
-
   buildMenu();
-  createWindow();  // opens loading.html immediately
-
-  // Race-condition-safe wait: resolves immediately if loading.html already loaded
-  await new Promise(resolve => {
-    if (!mainWindow.webContents.isLoading()) {
-      resolve();
-    } else {
-      mainWindow.webContents.once('did-finish-load', resolve);
-    }
-  });
-
-  // Load dashboard immediately — backend starts in parallel
-  mainWindow?.loadURL(DASHBOARD_URL);
-
-  // Fallback: if dashboard fails to load, show loading.html with error
-  mainWindow?.webContents.once('did-fail-load', (_e, code, desc, url) => {
-    log.error('[startup] Failed to load dashboard:', code, desc, url);
-    mainWindow?.loadURL(LOADING_URL);
-    setTimeout(() => sendLoadingStatus('error',
-      'Dashboard konnte nicht geladen werden.',
-      `Fehler ${code}: ${desc}`
-    ), 500);
-  });
-
-  // Start backend in parallel — auto-retry up to 3× with 30s backoff
-  let retries = 0;
-  const tryBackend = () => startBackend().then(ok => {
-    if (!ok && retries++ < 3) {
-      log.warn(`[backend] Start failed — retry ${retries}/3 in 30s`);
-      mainWindow?.webContents.send('hot-reload', { event: 'backend-retry', retry: retries });
-      setTimeout(tryBackend, 30_000);
-    } else if (!ok) {
-      log.error('[backend] Failed after 3 retries');
-    }
-  });
-  tryBackend();
-
-  startWatcher();
+  createWindow();
+  await mainWindow.loadURL(LOADING_URL);
+  if (await startBackend()) await mainWindow.loadURL(LIVE_URL);
+  if (!app.isPackaged) startWatcher();
   initAutoUpdater();
-
-  // Fetch remote flags in background (don't block startup)
-  fetchRemoteFlags().then(() => {
-    mainWindow?.webContents.send('hot-reload', { event: 'flags-updated', file: 'feature_flags.json', ext: 'json' });
-  });
-
+  fetchRemoteFlags().then(() => mainWindow?.webContents.send('hot-reload', { event: 'flags-updated' }));
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+      if (backendReady) mainWindow.loadURL(LIVE_URL);
+    }
   });
-});
+}).catch(err => { log.error('[startup]', err.message); app.quit(); });
 
 app.on('window-all-closed', () => {
   stopWatcher();

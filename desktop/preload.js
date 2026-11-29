@@ -7,7 +7,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 // Loading screen API (used by loading.html before backend is ready)
 contextBridge.exposeInMainWorld('electronAPI', {
   getVersion:       () => ipcRenderer.invoke('get-version'),
-  onLoadingStatus:  (cb) => ipcRenderer.on('loading-status', cb),
+  onLoadingStatus: (cb) => {
+    const handler = (_event, data) => cb(null, data);
+    ipcRenderer.on('loading-status', handler);
+    return () => ipcRenderer.removeListener('loading-status', handler);
+  },
   retryBackend:     () => ipcRenderer.send('retry-backend'),
   openLogs:         () => ipcRenderer.send('open-logs'),
   quitApp:          () => ipcRenderer.send('quit-app'),
@@ -28,6 +32,8 @@ contextBridge.exposeInMainWorld('electronBridge', {
 
   // App metadata
   getVersion: () => ipcRenderer.invoke('get-version'),
+
+  openNativeEditor: () => ipcRenderer.invoke('open-native-editor'),
 
   // Dashboard navigation
   navigateToLive:      () => ipcRenderer.send('navigate-to-live'),

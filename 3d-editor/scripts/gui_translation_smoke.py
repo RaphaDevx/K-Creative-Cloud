@@ -187,6 +187,7 @@ try:
     assert json.loads(scene.read_text())["revision"] == 5
     capture("gizmo-preview.png")
     x("mouseup", 1)
+    capture("gizmo-released.png")
     committed = saved(scene)
     assert committed["revision"] == 6, committed["revision"]
     positions = group_positions(committed)

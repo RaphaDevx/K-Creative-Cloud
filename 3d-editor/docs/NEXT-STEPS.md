@@ -1,6 +1,6 @@
 # 3d-editor — nächste Schritte und Arbeitsrhythmus
 
-Stand: Iteration 0003, 13. November 2026. Eigener Rust-Editor, Standardauftritt weiterhin neutral. Jede Zeile ist eine begrenzte Ausbaustufe mit eigener Abnahme.
+Stand: Iteration 0004, 29. November 2026. Live-KI-Bearbeitung mit Sitzung, Verlauf, Pause/Eingriff und sicherer objektweiser Rücknahme ist ergänzt; öffentlicher Mac-Release bleibt eine eigene Abnahme. Eigener Rust-Editor, Standardauftritt weiterhin neutral. Jede Zeile ist eine begrenzte Ausbaustufe mit eigener Abnahme.
 
 | Reihenfolge | Arbeitspaket | Nachweis vor Abschluss |
 |---|---|---|
@@ -13,7 +13,7 @@ Stand: Iteration 0003, 13. November 2026. Eigener Rust-Editor, Standardauftritt 
 | 6 | Robuste Projektdaten: Autosave/Wiederherstellung, unveränderliche Medienblöcke, vollständiges Änderungsjournal, Suite-Verknüpfung | simulierte Unterbrechung ohne Datenverlust, keine doppelte Zustandsautorität |
 | 7 | Animation, Keyframes, Kurven, Rigging/Skinning | deterministische Posen/Exports; Timeline nur im Animationsbereich |
 | 8 | Physik, Stoffprofile/Schnittmuster und CAD-/Druckpfad | reale Maß-/Materialfixtures; saubere Trennung zwischen Mesh, Solverparametern und präzisem CAD |
-| 9 | Parallele KI-/Nutzeränderungen, Konflikte, selektives Undo, optionale KI-Zeiger | unabhängige Änderungen bleiben erhalten, widersprüchliche Varianten sichtbar; keine Screenshotsteuerung nötig |
+| 9 — lokaler Durchstich in Iteration 0004 | Live-KI/Nutzer im selben Fenster mit Pause, Revisionskonflikten und objektweiser Rücknahme; verteiltes Merge und KI-Zeiger später | unabhängige Änderungen bleiben erhalten, widersprüchliche Varianten sichtbar; keine Screenshotsteuerung nötig |
 | 10 | Plattformausbau: eigener Mac-Prüfjob und Paket, später iPad/Pencil, Identität und Erweiterungs-SDK | echte Zielgeräte/-systeme und klar ausgewiesene Plattformfähigkeiten |
 
 Der Mac-Prüfjob wird früh vorbereitet und soll die laufenden Iterationen begleiten; er wartet nicht auf alle Fachfunktionen. Die Zeile Plattformausbau enthält die anschliessende Paket-/Mobilproduktarbeit. Ein vollständiger professioneller Ersatz bleibt ein grösseres Produktvorhaben; keine Kalenderzusage für Blender-Parität.

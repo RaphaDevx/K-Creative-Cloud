@@ -651,6 +651,12 @@ body.studio-mode .main .tab.on{height:100%;display:flex;flex-direction:column}
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:22px">
+        <h2 style="font-size:18px;margin:0 0 8px">3D gemeinsam mit KI bearbeiten</h2>
+        <p style="color:var(--t2);margin:0 0 14px">Sieh Änderungen direkt im Modell und alle Befehle im Verlauf. Pausiere die KI und bearbeite selbst weiter.</p>
+        <button class="btn btn-p" onclick="window.electronBridge?.openNativeEditor()">3D-Editor öffnen</button>
+      </div>
+
       <!-- Project cards -->
       <div class="sh" style="margin-bottom:14px"><span class="st">Projekte</span></div>
       <div id="proj-grid" class="g3" style="margin-bottom:28px"></div>

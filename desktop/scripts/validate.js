@@ -129,7 +129,7 @@ if (/^\d+\.\d+\.\d+$/.test(ver)) {
 }
 
 // Check publish URL is set
-const pub = PKG.build?.publish?.[0];
+const pub = Array.isArray(PKG.build?.publish) ? PKG.build.publish[0] : PKG.build?.publish;
 if (pub?.url) {
   pass(`publish URL: ${pub.url}`);
 } else {

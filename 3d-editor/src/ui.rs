@@ -1,7 +1,9 @@
 use crate::{
+    agent::{Agent, Runtime},
     branding::Brand,
     camera::Camera,
     commands::{Command, CommandGroup, Document},
+    live::{Bridge, Session},
     manipulation::{self, Axis, AxisDrag},
     mesh::Primitive,
     obj,
@@ -52,7 +54,9 @@ pub fn launch(brand: Brand, path: Option<PathBuf>) -> Result<()> {
                 .insert(egui::TextStyle::Small, egui::FontId::proportional(12.));
             cc.egui_ctx.set_style(style);
             apply_identity(&cc.egui_ctx, &brand);
-            Ok(Box::new(Editor::new(brand, document, path)))
+            let mut editor = Editor::new(brand, document, path);
+            editor.gpu_backend = format!("{:?}", state.adapter.get_info().backend);
+            Ok(Box::new(editor))
         }),
     )
     .map_err(|e| e.to_string())
@@ -117,6 +121,13 @@ pub struct Editor {
     pending: Option<Pending>,
     allow_close: bool,
     about: bool,
+    bridge: Option<Bridge>,
+    runtime: Option<Runtime>,
+    session: Session,
+    agent: Option<Agent>,
+    ai_prompt: String,
+    smoke_report: Option<PathBuf>,
+    gpu_backend: String,
 }
 fn rgb(v: [u8; 3]) -> Color32 {
     Color32::from_rgb(v[0], v[1], v[2])
@@ -146,6 +157,14 @@ impl Editor {
             .active()
             .and_then(|id| document.scene.object(id).ok())
             .cloned();
+        let bridge_result = Bridge::start();
+        let (bridge, runtime, bridge_error) = match bridge_result {
+            Ok(bridge) => match Runtime::new(&bridge.connection) {
+                Ok(runtime) => (Some(bridge), Some(runtime), None),
+                Err(error) => (None, None, Some(error)),
+            },
+            Err(error) => (None, None, Some(error)),
+        };
         Self {
             brand,
             document,
@@ -169,11 +188,18 @@ impl Editor {
             show_gizmo: true,
             gesture: None,
             suppress_primary: false,
-            error: None,
+            error: bridge_error,
             status: "Bereit".into(),
             pending: None,
             allow_close: false,
             about: false,
+            bridge,
+            runtime,
+            session: Session::default(),
+            agent: None,
+            ai_prompt: String::new(),
+            smoke_report: std::env::var_os("EDITOR_3D_SMOKE_REPORT").map(PathBuf::from),
+            gpu_backend: String::new(),
         }
     }
     fn refresh(&mut self) {
@@ -239,6 +265,7 @@ impl Editor {
         self.edge_offset = [0.; 3];
     }
     fn execute(&mut self, label: &str, commands: Vec<Command>) {
+        self.pause_ai();
         let replace_topology = commands
             .iter()
             .any(|command| matches!(command, Command::Subdivide { .. }));
@@ -274,6 +301,7 @@ impl Editor {
         }
     }
     fn travel(&mut self, redo: bool) {
+        self.pause_ai();
         let result = if redo {
             self.document.redo()
         } else {
@@ -323,6 +351,7 @@ impl Editor {
         }
     }
     fn request(&mut self, pending: Pending, ctx: &egui::Context) {
+        self.pause_ai();
         self.gesture = None;
         self.suppress_primary = true;
         if self.dirty {
@@ -336,6 +365,7 @@ impl Editor {
         self.suppress_primary = false;
         match pending {
             Pending::New => {
+                self.stop_ai();
                 self.document = Document::default();
                 self.path = None;
                 self.dirty = false;
@@ -347,6 +377,7 @@ impl Editor {
             }
             Pending::Open(path) => match persistence::load(&path) {
                 Ok(document) => {
+                    self.stop_ai();
                     self.document = document;
                     self.path = Some(path);
                     self.dirty = false;
@@ -364,6 +395,7 @@ impl Editor {
                 Err(error) => self.error = Some(error),
             },
             Pending::Close => {
+                self.stop_ai();
                 self.allow_close = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -945,7 +977,12 @@ impl Editor {
                             });
                         ui.add_space(8.);
                         ui.label("Materialfarbe");
-                        ui.color_edit_button_rgb(&mut draft.color);
+                        // egui converts RGB through its color picker even when idle.
+                        // Preserve exact saved components until the user actually edits.
+                        let mut color = draft.color;
+                        if ui.color_edit_button_rgb(&mut color).changed() {
+                            draft.color = color;
+                        }
                         ui.checkbox(&mut draft.visible, "Sichtbar");
                         ui.add_space(8.);
                         apply = ui
@@ -1170,7 +1207,125 @@ impl Editor {
                 });
             });
     }
+    fn pause_ai(&mut self) {
+        self.session.pause();
+        if let Some(agent) = &self.agent {
+            agent.pause(true);
+        }
+    }
+    fn stop_ai(&mut self) {
+        self.session.stop();
+        self.agent.take();
+    }
+    fn start_ai(&mut self) {
+        if self.gesture.is_some() || self.pending.is_some() {
+            return;
+        }
+        self.stop_ai();
+        let Some(runtime) = &self.runtime else {
+            self.error = Some("Lokale KI-Verbindung nicht verfügbar.".into());
+            return;
+        };
+        self.session.begin("ai:codex");
+        match Agent::start(runtime, &self.ai_prompt) {
+            Ok(agent) => {
+                self.agent = Some(agent);
+                self.error = None;
+            }
+            Err(error) => {
+                self.session.stop();
+                self.error = Some(error);
+            }
+        }
+    }
+    fn collaboration(&mut self, ctx: &egui::Context) {
+        egui::TopBottomPanel::bottom("collaboration").default_height(155.).height_range(115.0..=300.0).resizable(true).show(ctx, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong("KI gemeinsam bearbeiten");
+                ui.label(if self.session.id.is_none() {"Bereit"} else if self.session.paused {"Pausiert · Du bist dran"} else {"KI aktiv · Änderungen erscheinen live"});
+                if ui.add_enabled(self.session.id.is_some() && !self.session.paused, egui::Button::new("KI pausieren")).clicked(){self.pause_ai();}
+                if ui.add_enabled(self.session.id.is_some() && self.session.paused, egui::Button::new("Fortsetzen")).clicked(){
+                    self.session.resume();if let Some(agent)=&self.agent {agent.pause(false);}
+                }
+                if ui.add_enabled(self.session.id.is_some(), egui::Button::new("Stoppen")).clicked(){self.stop_ai();}
+            });
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.ai_prompt).hint_text("Was soll die KI an dieser Szene ändern?").desired_width((ui.available_width()-145.).max(120.)).char_limit(16000));
+                if ui.add_enabled(self.runtime.is_some() && !self.ai_prompt.trim().is_empty() && self.agent.is_none(), egui::Button::new("Mit Codex starten")).clicked(){self.start_ai();}
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.small("Eigene Eingaben pausieren die KI automatisch. Befehle und Objektänderungen stehen im Verlauf.");
+                ui.menu_button("Externe KI", |ui| {
+                    ui.label("Lokales MCP für einen Agenten deiner Wahl. Verbindung gilt nur, solange dieses Fenster offen ist.");
+                    if ui.add_enabled(self.agent.is_none() && self.runtime.is_some(),egui::Button::new("Sitzung freigeben")).clicked(){self.session.begin("ai:external");ui.close_menu();}
+                    if let Some(runtime)=&self.runtime {
+                        if ui.button("MCP-Konfiguration kopieren").clicked(){
+                            if let Ok(exe)=std::env::current_exe(){ui.ctx().copy_text(serde_json::json!({"mcpServers":{"editor3d":{"command":exe,"args":["mcp","--connect",runtime.connection_file]}}}).to_string());}
+                            ui.close_menu();
+                        }
+                    }
+                });
+            });
+            egui::ScrollArea::vertical().stick_to_bottom(true).id_salt("ai-events").show(ui, |ui| {
+                for event in &self.session.events {ui.label(event);}
+            });
+        });
+    }
+    fn tick_ai(&mut self, ctx: &egui::Context) {
+        if let Some(agent) = &mut self.agent {
+            for event in agent.drain() {
+                self.session.event(&event);
+            }
+            if let Some(message) = agent.finished() {
+                self.session.event(&message);
+                self.session.stop();
+                self.agent.take();
+            }
+        }
+        let draft_dirty = self.draft.as_ref().is_some_and(|draft| {
+            self.document
+                .scene
+                .object(&draft.id)
+                .is_ok_and(|object| object != draft)
+        });
+        let point_dirty = match (self.draft.as_ref(), self.element, self.point_draft) {
+            (Some(object), Some(Element::Vertex(index)), Some(position)) => object
+                .mesh
+                .positions
+                .get(index)
+                .is_some_and(|saved| *saved != position),
+            _ => false,
+        };
+        if draft_dirty
+            || point_dirty
+            || self.edge_offset != [0.; 3]
+            || self.group_offset != [0.; 3]
+            || self.gesture.is_some()
+        {
+            self.pause_ai();
+        }
+        let busy = self.start
+            || self.pending.is_some()
+            || self.gesture.is_some()
+            || draft_dirty
+            || ctx.wants_keyboard_input()
+            || ctx.input(|i| i.pointer.any_down());
+        let changed = self
+            .bridge
+            .as_ref()
+            .map(|bridge| bridge.drain(&mut self.session, &mut self.document, busy))
+            .unwrap_or(0);
+        if changed > 0 {
+            self.dirty = true;
+            self.face = None;
+            self.element = None;
+            self.refresh();
+            self.status = "KI hat die Szene aktualisiert · siehe Verlauf".into();
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+    }
     fn history(&mut self, ctx: &egui::Context) {
+        let mut revert = None;
         egui::TopBottomPanel::bottom("history").default_height(175.).height_range(90.0..=400.0).resizable(true).show(ctx,|ui| {
             ui.horizontal(|ui|{ui.strong("Verlauf");ui.label(format!("{} Bearbeitungsgruppen",self.document.history.len()));
                 if ui.add_enabled(self.document.can_undo(),egui::Button::new("Rückgängig")).clicked(){self.travel(false);}
@@ -1179,6 +1334,7 @@ impl Editor {
             egui::ScrollArea::vertical().show(ui,|ui| {
                 for entry in self.document.history.iter().rev() {
                     egui::CollapsingHeader::new(format!("r{}  {}  ·  {}",entry.revision,entry.label,entry.actor)).id_salt(&entry.id).show(ui,|ui| {
+                        if entry.kind == "edit" && entry.actor.starts_with("ai:") && ui.button("Diesen KI-Schritt zurücknehmen").clicked() {revert=Some(entry.id.clone());}
                         ui.label(entry.task_path.join("  /  "));ui.small(format!("{} · {} betroffene Objekte",entry.kind,entry.changes.len()));
                         for (index,command) in entry.commands.iter().enumerate() {
                             egui::CollapsingHeader::new(format!("{}. {}",index+1,command.label())).id_salt((&entry.id,index)).show(ui,|ui| {ui.monospace(serde_json::to_string_pretty(command).unwrap_or_default().chars().take(16000).collect::<String>());});
@@ -1196,6 +1352,18 @@ impl Editor {
                 }
             });
         });
+        if let Some(id) = revert {
+            self.pause_ai();
+            match self.document.revert_entry(&id) {
+                Ok(()) => {
+                    self.dirty = true;
+                    self.refresh();
+                    self.status =
+                        "KI-Schritt zurückgenommen; andere Änderungen bleiben erhalten".into();
+                }
+                Err(error) => self.error = Some(error),
+            }
+        }
     }
     fn viewport(&mut self, ctx: &egui::Context) {
         egui::CentralPanel::default()
@@ -1539,7 +1707,7 @@ impl Editor {
             }
         }
         egui::Window::new("Über 3d-editor").open(&mut self.about).collapsible(false).show(ctx,|ui| {
-            ui.heading(&self.brand.wordmark);ui.label("Version 0.1 · Eigenständiger Rust-3D-Editor");ui.label("Szenen, Polygon-Meshes, Transformationen und Flächenextrusion.");ui.label("Materialfarbe, OBJ-Geometrie, speicherbarer Verlauf und Headless-Befehle.");ui.separator();ui.label("Noch nicht enthalten: UVs, Rigging, Animation, Physik, CAD, Pluginhost oder verteilte Zusammenarbeit.");
+            ui.heading(&self.brand.wordmark);ui.label("Version 0.2 · Eigenständiger Rust-3D-Editor");ui.label("Szenen, Polygon-Meshes, Transformationen und Flächenextrusion.");ui.label("Materialfarbe, OBJ-Geometrie, speicherbarer Verlauf und Headless-Befehle.");ui.separator();ui.label("Noch nicht enthalten: UVs, Rigging, Animation, Physik, CAD, Pluginhost oder verteilte Zusammenarbeit.");
         });
     }
 }
@@ -1574,11 +1742,28 @@ impl eframe::App for Editor {
         if self.start {
             self.startup(ctx);
         } else {
+            self.collaboration(ctx);
             self.history(ctx);
             self.scene_tree(ctx);
             self.inspector(ctx);
             self.viewport(ctx);
         }
         self.dialogs(ctx);
+        self.tick_ai(ctx);
+        let painted = renderer::PAINTED_FRAMES.load(std::sync::atomic::Ordering::Relaxed);
+        if painted >= 8 {
+            if let Some(path) = self.smoke_report.take() {
+                let report = serde_json::json!({"ok":true,"backend":self.gpu_backend,"painted_frames":painted,"revision":self.document.revision,"objects":self.document.scene.objects.len(),"live_bridge":self.bridge.is_some(),"version":env!("CARGO_PKG_VERSION")});
+                match persistence::write_atomic(&path, report.to_string().as_bytes()) {
+                    Ok(()) => {
+                        self.allow_close = true;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                    Err(error) => {
+                        self.error = Some(error);
+                    }
+                }
+            }
+        }
     }
 }

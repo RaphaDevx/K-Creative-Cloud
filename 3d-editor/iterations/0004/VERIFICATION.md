@@ -1,0 +1,27 @@
+# Iteration 0004 verification — 29 November 2026
+
+## Native source and integration
+
+- `scripts/check-native.sh`: formatting, locked headless tests, desktop Clippy with warnings denied, and locked desktop tests passed. **74 distinct Rust tests**, run with and without desktop support, not counted twice. Fourteen new live/MCP/reversal tests include real TCP transport, wrong credentials, malformed/oversized requests, expired queued requests, session revocation, revision/scene conflicts, attribution, selective reversal and actual stdio MCP subprocess framing.
+- Independent `jsonschema` validation of the advertised MCP schema passed, with valid operation controls and rejected missing-action, invalid primitive, missing-ID and arbitrary-shell inputs.
+- Four Node launcher/build-guard tests passed. Six existing scoped-handover helper tests passed.
+- Desktop preflight and scoped whitespace checks passed. The release executable is intentionally absent locally: production compilation belongs to K-Dev.
+
+## Real GUI evidence (Linux/Xvfb/software GPU)
+
+- Live collaboration: `artifacts/gui-collaboration/run-96a9ebe8bf/result.json`. Real pointer/keyboard input plus authenticated bridge commands establish live scene updates, history browsing without pausing, automatic pause on an edited inspector draft, applied user edits, stale-command rejection, fresh resumed AI work, selective reversal preserving the user's other object edit, stopped-session rejection and compact layout. Revision 5 persisted the reversal and correct AI actor metadata.
+- **Actual local Codex provider**: `artifacts/gui-codex/run-d734850449/result.json`. Prompt entered and started through the GUI using the existing Codex login; inspect + apply produced exactly one sphere in the same scene. A real save independently confirms revision 2, actor `ai:codex`, and command `{"action":"add","primitive":"sphere"}`. No mock model is used in this check.
+- Existing GUI smoke: `artifacts/gui-smoke/run-810dc959b8/result.json`, revision 5, transformed/renamed/extruded mesh, Undo/Redo, unsaved modal, persistence, compact layout and branding.
+- Modeling: `artifacts/gui-modeling/run-b357a6bd16/result.json`, point/edge edits, inset, subdivision and Undo/Redo preserved; 40 subdivided faces.
+- Translation: isolated final `artifacts/gui-translation/run-171ec60e8c/result.json`, real preview/drag, Escape cancellation, one revision per released drag and Undo/Redo to revision 8; shared 3 m spacing retained. An earlier concurrent software-GPU run observed the saved revision before mouse-release processing completed. The isolated run passed; no extra commit/Undo assertions were removed.
+- Opt-in packaged GUI smoke executed locally and reports Vulkan, 8 actual viewport paint callbacks, one scene object, and active live bridge. **This is not Mac/Metal evidence.** The prepared Mac hook requires Metal explicitly.
+
+## Defects found and corrected
+
+The egui RGB widget normalized floating-point values even when idle, causing a false edited-draft pause after an AI color change. It now writes the draft only on an actual widget change. MCP initially advertised command items too loosely; full discriminated schemas now require the action and operation-specific fields. Invalid requests are also surfaced in the visible agent log. The provider check passed after these corrections. Public model messages are shown; private reasoning/raw provider events are not dumped.
+
+## Release boundary
+
+Native scene functionality is verified locally. Mac compilation/Metal, packaging, Apple signing/notarization and public R2 verification remain required and **unmet**. Current K-Dev worker source inclusion is desktop/studio only and its config is captured at Core startup. The explicit source/prebuild change and concrete builder/publication steps are in KDEV-WORKER-CONFIG.json and RELEASE-HANDOFF.md. This project session does not start/restart Dashboard, perform SSH/local production builds, or upload arbitrary binaries around that workflow.
+
+The prepared package is Studio 0.4.2 with native editor 0.2.0; it has not been advertised as publicly available. Existing unrelated brand staging and pending work outside the handover scope must be preserved. The desktop wrapper already had pending release/security/dependency work at the start; required current wrapper configuration and portable backend preparation are included in the reviewed handover scope, without claiming their Mac release has passed.

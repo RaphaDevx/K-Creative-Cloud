@@ -8,7 +8,13 @@ use eframe::{
     egui_wgpu::{self, wgpu},
 };
 use glam::Vec3;
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
+
+/// Actual viewport paint callbacks, used by the opt-in packaged GUI smoke.
+pub static PAINTED_FRAMES: AtomicU64 = AtomicU64::new(0);
 use wgpu::util::DeviceExt;
 
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -484,6 +490,7 @@ impl egui_wgpu::CallbackTrait for Viewport {
         pass: &mut wgpu::RenderPass<'static>,
         resources: &egui_wgpu::CallbackResources,
     ) {
+        PAINTED_FRAMES.fetch_add(1, Ordering::Relaxed);
         let resources = resources.get::<Resources>().unwrap();
         pass.set_pipeline(&resources.blit);
         pass.set_bind_group(0, &resources.targets.as_ref().unwrap().bind, &[]);

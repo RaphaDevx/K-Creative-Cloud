@@ -1,0 +1,43 @@
+{
+  "projects": {
+    "kcreative": {
+      "name": "K-Creative",
+      "type": "electron-dmg",
+      "source": "Projekte/K-Creative-Cloud",
+      "include": [
+        "desktop",
+        "studio",
+        "3d-editor",
+        "creative-core",
+        "packages",
+        "candidates/creative-assistant",
+        "live_engine",
+        "feature_flags.json",
+        "kokoro-tts/kokoro-v1.0.int8.onnx",
+        "kokoro-tts/voices-v1.0.bin"
+      ],
+      "workdir": "desktop",
+      "outDir": "release",
+      "targets": [
+        "dmg",
+        "zip"
+      ],
+      "prebuild": [
+        "validate-desktop"
+      ],
+      "exclude": [
+        "desktop/node_modules",
+        "desktop/release",
+        "desktop/src-tauri/target",
+        "studio/node_modules",
+        "studio/build",
+        "studio/dist",
+        "__pycache__",
+        "*.log",
+        "3d-editor/target",
+        "3d-editor/artifacts",
+        "creative-core/target"
+      ]
+    }
+  }
+}
