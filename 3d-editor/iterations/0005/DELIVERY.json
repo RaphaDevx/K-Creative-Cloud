@@ -1,0 +1,24 @@
+{
+  "requested_platforms": [
+    "darwin-x86_64",
+    "win32-x64",
+    "linux-x86_64"
+  ],
+  "new_platforms_built": [],
+  "new_platforms_published": [],
+  "website_deployed": false,
+  "website_preview_verified": true,
+  "website_source_commit": "831913db8a4b07e27c0961a66cb74e14696549ea",
+  "source_signed": true,
+  "preserved_foreign_staged_paths": 122,
+  "blockers": [
+    "K-Dev Electron job hardcodes --arm64 and has no Windows/Linux packaging/publishing job",
+    "Only darwin builder paired",
+    "Windows Studio backend imports Unix-only terminal modules",
+    "Wrangler unauthenticated; documented vault lookup unavailable to chad"
+  ],
+  "ledger_run": "20261129-235424-0d6a",
+  "gates_met": 0,
+  "gates_unmet": 4,
+  "existing_arm64_release": "../0004/PUBLIC-RELEASE.json"
+}
