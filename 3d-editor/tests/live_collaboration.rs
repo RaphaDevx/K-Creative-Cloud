@@ -269,7 +269,11 @@ fn queued_requests_are_revoked_by_stop_and_expire_before_mutation() {
     let client = thread::spawn(move || live::call(&connection, op).unwrap());
     thread::sleep(Duration::from_millis(80));
     session.stop();
-    bridge.drain(&mut session, &mut document, false);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !client.is_finished() && Instant::now() < deadline {
+        bridge.drain(&mut session, &mut document, false);
+        thread::sleep(Duration::from_millis(5));
+    }
     assert_eq!(client.join().unwrap()["code"], "stopped");
     assert_eq!(document.revision, 0);
     session.begin("ai:external");

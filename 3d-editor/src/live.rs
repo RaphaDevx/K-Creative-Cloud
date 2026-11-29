@@ -124,6 +124,9 @@ impl Bridge {
     }
 }
 fn serve(mut stream: TcpStream, token: &str, send: &SyncSender<Envelope>) -> Result<()> {
+    // Accepted sockets inherit O_NONBLOCK on BSD/macOS. The per-connection
+    // worker must wait for a complete frame, with the bounded timeouts below.
+    stream.set_nonblocking(false).map_err(|e| e.to_string())?;
     stream
         .set_read_timeout(Some(TIMEOUT))
         .map_err(|e| e.to_string())?;
@@ -170,15 +173,16 @@ pub fn call(connection: &Connection, operation: Operation) -> Result<Value> {
     stream
         .set_write_timeout(Some(TIMEOUT))
         .map_err(|e| e.to_string())?;
-    serde_json::to_writer(
-        &mut stream,
-        &Request {
-            token: connection.token.clone(),
-            operation,
-        },
-    )
+    let mut frame = serde_json::to_vec(&Request {
+        token: connection.token.clone(),
+        operation,
+    })
     .map_err(|e| e.to_string())?;
-    stream.write_all(b"\n").map_err(|e| e.to_string())?;
+    frame.push(b'\n');
+    if frame.len() as u64 > MAX_MESSAGE {
+        return Err("Editor-Anfrage zu gross.".into());
+    }
+    stream.write_all(&frame).map_err(|e| e.to_string())?;
     let mut line = String::new();
     BufReader::new(stream.take(64 * MAX_MESSAGE + 1))
         .read_line(&mut line)
@@ -285,5 +289,43 @@ impl Session {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inherited_nonblocking_stream_waits_for_a_fragmented_request() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let (accepted, _) = listener.accept().unwrap();
+        // BSD/macOS may inherit the listening socket's nonblocking mode.
+        // Force that mode on every platform to reproduce the original failure.
+        accepted.set_nonblocking(true).unwrap();
+        let (send, incoming) = mpsc::sync_channel(1);
+        let server = thread::spawn(move || serve(accepted, "fragment-test", &send));
+        let gui = thread::spawn(move || {
+            let envelope = incoming.recv_timeout(Duration::from_secs(2)).unwrap();
+            assert!(matches!(envelope.operation, Operation::Inspect));
+            envelope.reply.send(json!({"ok":true})).unwrap();
+        });
+        client.write_all(b"{\"token\":\"fragment-test\",").unwrap();
+        thread::sleep(Duration::from_millis(50));
+        client
+            .write_all(b"\"operation\":{\"method\":\"inspect\"}}\n")
+            .unwrap();
+        let mut response = String::new();
+        BufReader::new(client).read_line(&mut response).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&response).unwrap()["ok"],
+            true
+        );
+        server.join().unwrap().unwrap();
+        gui.join().unwrap();
     }
 }

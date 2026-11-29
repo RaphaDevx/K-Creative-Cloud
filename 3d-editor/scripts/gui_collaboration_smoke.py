@@ -57,6 +57,27 @@ def inspect(connection):
     return result
 
 
+def wait_revision(connection, expected):
+    deadline = time.monotonic() + 5
+    state = inspect(connection)
+    while state['revision'] != expected and time.monotonic() < deadline:
+        time.sleep(.05)
+        state = inspect(connection)
+    assert state['revision'] == expected, state
+    return state
+
+
+def save_revision(scene, expected):
+    x('key', 'ctrl+s')
+    deadline = time.monotonic() + 5
+    document = json.loads(scene.read_text())
+    while document['revision'] != expected and time.monotonic() < deadline:
+        time.sleep(.05)
+        document = json.loads(scene.read_text())
+    assert document['revision'] == expected, document['revision']
+    return document
+
+
 def apply(connection, state, label, commands):
     return request(connection, {'method': 'apply', 'scene_id': state['scene_id'], 'session_id': state['session_id'], 'group': {
         'expected_revision': state['revision'], 'actor': 'untrusted-actor', 'task_path': ['GUI live test'], 'label': label, 'commands': commands}})
@@ -118,9 +139,11 @@ try:
     assert state['paused'] and state['revision'] == 2, state
     blocked = apply(connection, state, 'Darf nicht laufen', [{'action':'rename','id':second,'name':'Verboten'}])
     assert blocked['code'] == 'paused', blocked
+    capture('edited-inspector-draft')
     x('mousemove', 1280, 491, 'click', 1)
-    x('key', 'ctrl+s')
-    document = json.loads(scene.read_text())
+    capture('after-inspector-apply')
+    wait_revision(connection, 3)
+    document = save_revision(scene, 3)
     assert document['revision'] == 3 and document['scene']['objects'][0]['name'] == 'Nutzername', document['revision']
     capture('user-intervention')
     click_text('Fortsetzen', 'before-resume')
@@ -134,8 +157,8 @@ try:
     click_text('zweites', 'open-second-ai-step', first=True)
     capture('ai-history-open')
     click_text('Diesen', 'selective-revert-button')
-    x('key', 'ctrl+s')
-    document = json.loads(scene.read_text())
+    wait_revision(connection, 5)
+    document = save_revision(scene, 5)
     assert document['revision'] == 5, document['revision']
     objects = {o['id']:o for o in document['scene']['objects']}
     assert objects[first]['name'] == 'Nutzername'

@@ -33,3 +33,11 @@ K-Dev returned HTTP 200 for signed commit `3f32b34f184a7cec3bc7f90cbdeaafe1a0422
 ## Builder activation preparation
 
 The native source route is now signed in the K-Dev repository as `5c12cca05ede08af6852d5d4d5530b5cb1c5ca6a`. Config parser and source-path/resource/exclusion checks passed; all unrelated project settings and pending Omni Notes hunks were independently preserved. The scoped helper gained reviewed index-patch staging and Mac build-spec forwarding, with **8 passing helper tests**. Host activation remains blocked by actual OS sudo permissions, independently of the user's granted approval. See RELEASE-HANDOFF.md. No Mac build or R2 release is claimed.
+
+## First Mac candidate findings
+
+Candidate `86379d0f1b3df521` stopped on missing FFmpeg in the worker PATH; the build hook now discovers the user-owned native media prefix and runs the existing pinned preparation script if needed. The official FFmpeg source archive was independently downloaded and its SHA-256 matched the existing pinned digest. Launcher/build guard tests still pass.
+
+Candidate `9e32441092c449f0` built the portable backend but detected two TCP transport fixture failures on macOS. Accepted sockets may inherit nonblocking mode on BSD, unlike Linux. The connection worker now explicitly selects blocking I/O before installing bounded timeouts, and client frames are written as a single bounded buffer. A new regression forces a nonblocking accepted socket and delivers a fragmented JSON line: it failed with the same EOF before the fix and passes after it. Stop-test draining now waits for the queued response rather than assuming an 80 ms network delivery. Reference: https://man7.org/linux/man-pages/man2/accept.2.html . Format, Clippy, **75 distinct Rust tests** in both feature configurations, and independent MCP schema checks pass locally. No Mac result is inferred from those local checks.
+
+The corrected transport also passed the real GUI collaboration smoke again (`run-455d440561`): live updates, own inspector edit, pause/resume, stale rejection, selective reversal and stopped-session guard all passed with the expected persisted revision 5. The GUI fixture now waits for the observed model revision and saved-file revision instead of assuming an input has already been processed after a fixed delay; it still sends each action once and retains all state assertions.
