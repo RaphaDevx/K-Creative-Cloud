@@ -6,7 +6,7 @@ const fixture = `
 const http = require('node:http');
 http.createServer((req,res)=>{
   if (!process.env.OPEN && req.headers['x-k-creative-token'] !== process.env.K_CREATIVE_TOKEN) {res.writeHead(403);return res.end();}
-  if (req.url === '/creative') return res.end('<html><body>Creative</body></html>');
+  if ((req.url === '/creative' || req.url === '/workspace')) return res.end('<html><body>Creative</body></html>');
   res.end(JSON.stringify({service:'k-creative',version:process.env.FIXTURE_VERSION || '0.4.3'}));
 }).listen(Number(process.env.K_CREATIVE_PORT),'127.0.0.1');
 `;

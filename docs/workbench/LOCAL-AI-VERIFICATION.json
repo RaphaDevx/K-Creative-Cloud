@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "model": "qwen2.5:3b",
+  "quantization": "Q4_K_M",
+  "size_bytes": 1929912432,
+  "runtime": "Ollama 0.6.2",
+  "execution": "local Linux CPU",
+  "actual_inference": true,
+  "actual_tool": "search_library",
+  "actual_matching_file": "Wasserflasche.scene3d",
+  "tool_calls": 1
+}

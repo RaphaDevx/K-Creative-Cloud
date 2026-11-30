@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "real_ollama_provider": true,
+  "model": "qwen2.5:3b",
+  "revision": 2,
+  "actor": "ai:ollama",
+  "command": {
+    "action": "add",
+    "primitive": "sphere"
+  },
+  "artifacts": "/storage/Public/K-Dev/Projekte/K-Creative-Cloud/3d-editor/artifacts/gui-local-ai/run-d2ce9fc8e8",
+  "native_version_at_test": "0.2.0 development binary; same provider implementation is versioned 0.3.0 in this iteration"
+}

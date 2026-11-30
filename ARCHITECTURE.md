@@ -54,3 +54,19 @@ No media file deletion, content-addressed blob store, distributed merge, native-
 The user's subsequent explicit direction is a Rust-native replacement, starting with `3d-editor/` (ADR 0007). This crate owns its specialized scene document, mesh geometry, commands, persistent history and GPU viewport. It runs independently of Blender/Python/JS; old Blender/FreeCAD workflows remain available. The native scene is a future Suite source artifact, not a synchronized duplicate of creative-core's layer/note model. No live adapter is implied yet.
 
 Read `3d-editor/ARCHITECTURE.md` before changing scene/command/renderer contracts. Branding profiles affect application/startup/workspace identity only, never scene colors or geometry. UI and CLI use the same Rust command authority.
+
+## Brand-aware social video adapter
+
+`packages/social-video/render.py` is the stateless create-reel media adapter for canonical brand profiles, data-only templates and contribution briefs. It reads existing token sources, checks brand/account/language and capture provenance, then creates content-addressed export revisions. No GUI state, publishing authority or analytics collector is added. Piggy uses a local reference and compatibility wrapper; Cortex V2 is a separate layout check. See ADR 0008 and packages/social-video/README.md.
+
+## Local character speech
+
+`packages/voice-lab/` wraps pinned Qwen3-TTS VoiceDesign/Base models in a loopback service for original voice design, immutable reference profiles and serialized speech jobs. References, hashes and model/settings provenance remain with every output. This is a media engine adapter, not a second editor document authority; Piper/Kokoro profiles are retained. CPU limits, offline serving and runtime acceptance are documented in ADR 0009 and the package README.
+
+## AI video workflow
+
+studio/creative_footage.py indexes footage (FFmpeg scenes and silence, local faster-whisper word times, filler words) and turns the index into native commands: ripple cuts and captions. The index feeds the assistant context as source-second data; it never edits anything itself. studio/creative_media.py renders one filter graph for export and for a fast preview range; studio/creative_review.py measures the render against the project and creative_assistant_api.py closes the loop (plan, apply, preview, check, repair, at most three rounds, one undo step per round). studio/creative_videogen.py is a provider interface without a bundled model: a JSON-described HTTP job API or a ComfyUI workflow template. All of it goes through the same Rust command authority as the GUI. Limits: no keyframe curves, no vision model reads the sampled frames yet, generation is untested against a real vendor or GPU.
+
+## Unified workbench and native companion
+
+ADR 0011 adds /workspace as the suite entry, persistent specialist editor views, independent native fullscreen windows and explicit display targeting. creative_library.py owns a bounded shared filesystem catalogue, tags/collections and conflict-checked names, not editor state. Saved scene geometry is previewed read-only; native 3d-editor remains the editing authority. creative_local_ai.py separates device versus paired HTTPS inference from local tool execution; model downloads target the selected engine. Native audio plug-ins execute in disposable processing workers. desktop/apple-companion is the native SwiftUI iPhone/iPad foundation with offline files, previews, device AI availability and explicit HTTPS server pairing. Remote origins and a session token are opt-in; loopback is the default. Evidence and limitations: docs/workbench/.

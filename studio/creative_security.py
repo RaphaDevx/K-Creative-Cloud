@@ -17,6 +17,13 @@ def local_origin(value):
 class LocalSecurity:
     def __init__(self, app):
         self.app = app
+        self.remote_origins = set(filter(None, (item.strip().rstrip('/') for item in os.environ.get('K_CREATIVE_REMOTE_ORIGINS', '').split(','))))
+        for origin in self.remote_origins:
+            parsed = urlparse(origin)
+            if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
+                raise ValueError('Remote origins must be exact HTTPS origins.')
+        if self.remote_origins and not os.environ.get('K_CREATIVE_TOKEN'):
+            raise ValueError('Remote access requires an explicit session token.')
 
     async def __call__(self, scope, receive, send):
         if scope['type'] not in ('http', 'websocket'):
@@ -25,6 +32,8 @@ class LocalSecurity:
         host = headers.get('host', '')
         origin = headers.get('origin')
         permitted = local_origin('http://' + host) and (not origin or local_origin(origin) and urlparse(origin).netloc == host)
+        remote = scope.get('scheme') in ('https', 'wss') and any(urlparse(value).netloc == host for value in self.remote_origins) and (not origin or origin in self.remote_origins)
+        permitted = permitted or remote
         expected = os.environ.get('K_CREATIVE_TOKEN', '')
         if expected:
             cookie = dict(part.strip().split('=', 1) for part in headers.get('cookie', '').split(';') if '=' in part)

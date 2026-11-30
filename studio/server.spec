@@ -12,7 +12,7 @@ binaries = []
 hidden = ['creative_brand', 'creative_assistant', 'creative_assistant_api', 'creative_primitives', 'creative_discovery', 'creative_api', 'creative_media', 'creative_runtime', 'creative_pty', 'creative_agent', 'creative_mcp', 'creative_generators', 'creative_lmms', 'creative_security', 'creative_automation', 'aiofiles',
           'python_multipart', 'multipart', 'anyio._backends._asyncio', 'sqlite3']
 for package in ['uvicorn', 'fastapi', 'starlette', 'PIL', 'numpy', 'soundfile',
-                'kokoro_onnx', 'onnxruntime', 'phonemizer', 'espeakng_loader', 'mcp']:
+                'pedalboard', 'kokoro_onnx', 'onnxruntime', 'phonemizer', 'espeakng_loader', 'mcp']:
     package_datas, package_binaries, package_hidden = collect_all(package, filter_submodules=lambda name: not name.startswith('mcp.cli'))
     datas.extend(package_datas)
     binaries.extend(package_binaries)

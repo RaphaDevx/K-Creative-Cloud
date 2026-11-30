@@ -13,9 +13,10 @@
  *   --kiosk   fullscreen kiosk mode (no window chrome)
  *   --dev     open DevTools on start
  */
-const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog, screen } = require('electron');
 const { spawn } = require('child_process');
 const { launchNativeEditor } = require('./native-editor');
+const { createWorkspaceWindows } = require('./workspace-windows');
 const path = require('path');
 const http = require('http');
 const https = require('https');
@@ -109,7 +110,12 @@ async function fetchRemoteFlags() {
 
 ipcMain.handle('get-feature-flags', () => _featureFlags);
 ipcMain.handle('get-version',       () => app.getVersion());
-ipcMain.handle('open-native-editor', () => launchNativeEditor({ app, dialog, repoDir: REPO_DIR }));
+ipcMain.handle('open-native-editor', async (event, assetId = null) => {
+  const scenePath = assetId ? (await resolveLibraryAsset(event, assetId)).path : null;
+  const result=launchNativeEditor({ app, dialog, repoDir: REPO_DIR, scenePath, aiBroker:{url:BACKEND_URL,token:BACKEND_TOKEN}, onExit:()=>{if(assetId)setLibraryLease(assetId,result.pid,true).catch(error=>log.warn('[library]',error.message));} });
+  if(assetId && result.pid)await setLibraryLease(assetId,result.pid);
+  return result;
+});
 
 // ── Dashboard IPC ─────────────────────────────────────────────────────────────
 ipcMain.on('navigate-to-live', () => { if (backendReady) mainWindow?.loadURL(LIVE_URL); });
@@ -418,7 +424,7 @@ async function launchBackend() {
   try {
     BACKEND_PORT = await freePort();
     BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
-    LIVE_URL = `${BACKEND_URL}/creative`;
+    LIVE_URL = `${BACKEND_URL}/workspace`;
     const webSession = mainWindow.webContents.session;
     webSession.webRequest.onBeforeSendHeaders((details, callback) => {
       const headers = { ...details.requestHeaders };
@@ -517,8 +523,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width:  1920,
     height: 1080,
-    minWidth:  1280,
-    minHeight: 720,
+    minWidth:  760,
+    minHeight: 560,
     title: 'K-Creative Studio',
     backgroundColor: '#07060d',
     kiosk:      IS_KIOSK,
@@ -576,7 +582,7 @@ function buildMenu() {
     {
       label: 'Studio',
       submenu: [
-        { label: '3D-Editor · Live-KI', accelerator: 'CmdOrCtrl+Shift+3', click: () => launchNativeEditor({ app, dialog, repoDir: REPO_DIR }) },
+        { label: '3D-Editor · Live-KI', accelerator: 'CmdOrCtrl+Shift+3', click: () => launchNativeEditor({ app, dialog, repoDir: REPO_DIR, aiBroker:{url:BACKEND_URL,token:BACKEND_TOKEN} }) },
         { label: 'Dashboard',        click: () => mainWindow?.loadURL(DASHBOARD_URL) },
         { label: 'Icon Designer',    click: () => mainWindow?.webContents.executeJavaScript("nav('designer')") },
         { label: 'Creative Workspace', click: () => { if (backendReady) mainWindow?.loadURL(LIVE_URL); } },
@@ -588,6 +594,29 @@ function buildMenu() {
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
+
+const workspaceWindows = createWorkspaceWindows({BrowserWindow, screen, preload:path.join(__dirname,'preload.js'), getContext:()=>({ready:backendReady,origin:BACKEND_URL})});
+function trustedWorkspace(event) {
+  if (!backendReady || event.senderFrame !== event.sender.mainFrame || new URL(event.senderFrame.url).origin !== BACKEND_URL) throw new Error('Unbekannter Workspace-Absender.');
+}
+function setLibraryLease(id,pid,release=false) {
+  return new Promise((resolve,reject)=>{const text=JSON.stringify({id,pid,release});const req=http.request(`${BACKEND_URL}/api/creative/library/lease`,{method:'POST',headers:{'X-K-Creative-Token':BACKEND_TOKEN,'Content-Type':'application/json','Content-Length':Buffer.byteLength(text)},timeout:5000},res=>{res.resume();res.on('end',()=>res.statusCode===200?resolve():reject(new Error('Editor-Dateisperre konnte nicht aktualisiert werden.')));});req.on('timeout',()=>req.destroy());req.on('error',reject);req.end(text);});
+}
+async function resolveLibraryAsset(event, id) {
+  trustedWorkspace(event);
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Ungültige Datei.');
+  return new Promise((resolve,reject)=>{
+    const req=http.get(`${BACKEND_URL}/api/creative/library/location/${id}`,{headers:{'X-K-Creative-Token':BACKEND_TOKEN},timeout:5000},res=>{
+      let text='';res.on('data',data=>{if(text.length<16384)text+=data;});res.on('end',()=>{try{if(res.statusCode!==200)throw new Error('Datei nicht verfügbar.');resolve(JSON.parse(text));}catch(error){reject(error);}});
+    });req.on('timeout',()=>req.destroy(new Error('Dateianfrage abgelaufen.')));req.on('error',reject);
+  });
+}
+ipcMain.handle('install-audio-plugin',async event=>{trustedWorkspace(event);return require('./audio-plugin-install').installPlugin({dialog,owner:BrowserWindow.fromWebContents(event.sender),home:app.getPath('home')});});
+ipcMain.handle('workspace-displays',event=>workspaceWindows.displays(event));
+ipcMain.handle('workspace-fullscreen',event=>workspaceWindows.toggle(event));
+ipcMain.handle('open-workspace-window',(event,options)=>workspaceWindows.open(event,options));
+ipcMain.handle('choose-library-folder',async event=>{trustedWorkspace(event);const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender),{title:'Projektordner verbinden',properties:['openDirectory']});return result.canceled?null:result.filePaths[0];});
+ipcMain.handle('reveal-library-asset',async(event,id)=>{const result=await resolveLibraryAsset(event,id);shell.showItemInFolder(result.path);return {ok:true};});
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────────
 const ownsWorkspace = app.requestSingleInstanceLock();

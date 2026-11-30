@@ -53,9 +53,11 @@ async function checkBackend({command, args = [], resources, version, timeoutMs =
       if (body.service !== 'k-creative' || body.version !== version) throw new Error(`Backend version mismatch: expected ${version}, got ${body.version}`);
       const denied = await request(base + '/api/creative/health');
       if (![401, 403].includes(denied.status)) throw new Error('Packaged backend accepted unauthenticated health request');
+      const workspace = await request(base + '/workspace', token);
+      if (workspace.status !== 200 || !/<html[\s>]/i.test(workspace.body)) throw new Error('Packaged workbench page did not load');
       const page = await request(base + '/creative', token);
       if (page.status !== 200 || !/<html[\s>]/i.test(page.body)) throw new Error('Packaged creative page did not load');
-      return {ok: true, version: body.version, authenticated_health: true, unauthenticated_rejected: true, creative_page: true};
+      return {ok: true, version: body.version, authenticated_health: true, unauthenticated_rejected: true, creative_page: true, workbench_page: true};
     }
     throw new Error('Packaged backend readiness timeout');
   } catch (error) {

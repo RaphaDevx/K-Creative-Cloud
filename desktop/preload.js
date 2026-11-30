@@ -33,7 +33,13 @@ contextBridge.exposeInMainWorld('electronBridge', {
   // App metadata
   getVersion: () => ipcRenderer.invoke('get-version'),
 
-  openNativeEditor: () => ipcRenderer.invoke('open-native-editor'),
+  openNativeEditor: (assetId = null) => ipcRenderer.invoke('open-native-editor', assetId),
+  installAudioPlugin: () => ipcRenderer.invoke('install-audio-plugin'),
+  workspaceDisplays: () => ipcRenderer.invoke('workspace-displays'),
+  openWorkspaceWindow: options => ipcRenderer.invoke('open-workspace-window', options),
+  toggleFullscreen: () => ipcRenderer.invoke('workspace-fullscreen'),
+  chooseLibraryFolder: () => ipcRenderer.invoke('choose-library-folder'),
+  revealLibraryAsset: id => ipcRenderer.invoke('reveal-library-asset', id),
 
   // Dashboard navigation
   navigateToLive:      () => ipcRenderer.send('navigate-to-live'),

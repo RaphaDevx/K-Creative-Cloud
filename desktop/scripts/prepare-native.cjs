@@ -27,6 +27,7 @@ module.exports = async context => {
   const version = JSON.parse(fs.readFileSync(path.join(context.packager.projectDir, 'package.json'), 'utf8')).version;
   const backendEvidence = await checkBackend({command: path.join(repo, 'studio/dist/k-creative-server'), resources: path.join(repo, 'studio/dist/resources'), version, env});
   console.log('PACKAGED_BACKEND_CHECK_PASSED', JSON.stringify(backendEvidence));
+  require('./check-swift-companion.cjs').checkCompanion(context.packager.projectDir, env);
   run('cargo', ['test', '--manifest-path', manifest, '--locked'], { cwd: repo, env });
   run('cargo', ['build', '--manifest-path', manifest, '--release', '--locked'], { cwd: repo, env });
   const binary = path.join(repo, '3d-editor/target/release/3d-editor');

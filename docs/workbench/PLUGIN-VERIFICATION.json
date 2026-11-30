@@ -1,0 +1,14 @@
+{
+  "host": "pedalboard 0.9.26",
+  "format": "VST3",
+  "plugin_package": "LSP Plugins 1.2.16",
+  "plugin": "Compressor Stereo",
+  "real_native_plugin": true,
+  "source_unchanged": true,
+  "samplerate": 44100,
+  "channels": 2,
+  "frames": 44100,
+  "input_rms": 0.3020950012086763,
+  "output_rms": 0.24232058524266598,
+  "max_sample_difference": 0.11395263671875
+}

@@ -126,6 +126,8 @@ pub struct Editor {
     session: Session,
     agent: Option<Agent>,
     ai_prompt: String,
+    ai_local: bool,
+    ai_model: String,
     smoke_report: Option<PathBuf>,
     gpu_backend: String,
 }
@@ -198,6 +200,8 @@ impl Editor {
             session: Session::default(),
             agent: None,
             ai_prompt: String::new(),
+            ai_local: false,
+            ai_model: "qwen2.5:3b".into(),
             smoke_report: std::env::var_os("EDITOR_3D_SMOKE_REPORT").map(PathBuf::from),
             gpu_backend: String::new(),
         }
@@ -1226,8 +1230,17 @@ impl Editor {
             self.error = Some("Lokale KI-Verbindung nicht verfügbar.".into());
             return;
         };
-        self.session.begin("ai:codex");
-        match Agent::start(runtime, &self.ai_prompt) {
+        self.session.begin(if self.ai_local {
+            "ai:ollama"
+        } else {
+            "ai:codex"
+        });
+        let result = if self.ai_local {
+            Agent::start_local(runtime, &self.ai_prompt, &self.ai_model)
+        } else {
+            Agent::start(runtime, &self.ai_prompt)
+        };
+        match result {
             Ok(agent) => {
                 self.agent = Some(agent);
                 self.error = None;
@@ -1249,9 +1262,13 @@ impl Editor {
                 }
                 if ui.add_enabled(self.session.id.is_some(), egui::Button::new("Stoppen")).clicked(){self.stop_ai();}
             });
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.ai_local, "Ollama · Gerät/Server");
+                if self.ai_local { ui.add(egui::TextEdit::singleline(&mut self.ai_model).desired_width(150.).hint_text("Installiertes Modell")); }
+            });
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.ai_prompt).hint_text("Was soll die KI an dieser Szene ändern?").desired_width((ui.available_width()-145.).max(120.)).char_limit(16000));
-                if ui.add_enabled(self.runtime.is_some() && !self.ai_prompt.trim().is_empty() && self.agent.is_none(), egui::Button::new("Mit Codex starten")).clicked(){self.start_ai();}
+                if ui.add_enabled(self.runtime.is_some() && !self.ai_prompt.trim().is_empty() && self.agent.is_none(), egui::Button::new(if self.ai_local {"Lokal starten"} else {"Mit Codex starten"})).clicked(){self.start_ai();}
             });
             ui.horizontal_wrapped(|ui| {
                 ui.small("Eigene Eingaben pausieren die KI automatisch. Befehle und Objektänderungen stehen im Verlauf.");

@@ -231,52 +231,108 @@ fn executable() -> Result<PathBuf> {
 }
 impl Agent {
     pub fn start(runtime: &Runtime, prompt: &str) -> Result<Self> {
+        Self::start_provider(runtime, prompt, None)
+    }
+    pub fn start_local(runtime: &Runtime, prompt: &str, model: &str) -> Result<Self> {
+        if model.is_empty()
+            || model.len() > 160
+            || !model
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"/_.:-".contains(&c))
+        {
+            return Err("Ungültiger lokaler Modellname.".into());
+        }
+        Self::start_provider(runtime, prompt, Some(model))
+    }
+    fn start_provider(runtime: &Runtime, prompt: &str, local_model: Option<&str>) -> Result<Self> {
         if prompt.trim().is_empty() || prompt.len() > 16000 {
             return Err("Auftrag benötigt 1–16000 Zeichen.".into());
         }
         let binary = std::env::current_exe().map_err(|e| e.to_string())?;
-        let mut command = Command::new(executable()?);
-        command
-            .args([
-                "exec",
-                "--ignore-user-config",
-                "--ignore-rules",
-                "--ephemeral",
-                "--skip-git-repo-check",
-                "--sandbox",
-                "read-only",
-                "--json",
-                "--color",
-                "never",
-            ])
-            .arg("-c")
-            .arg("approval_policy=\"never\"")
-            .arg("-c")
-            .arg(format!("mcp_servers.editor3d.command={}", json!(binary)))
-            .arg("-c")
-            .arg(format!(
-                "mcp_servers.editor3d.args={}",
-                json!([
-                    "mcp",
-                    "--connect",
-                    runtime.connection_file.to_string_lossy()
+        let mut command;
+        if let Some(model) = local_model {
+            let backend = binary
+                .parent()
+                .and_then(|p| p.parent())
+                .ok_or("Editor-Pfad fehlt")?
+                .join(if cfg!(windows) {
+                    "k-creative-server.exe"
+                } else {
+                    "k-creative-server"
+                });
+            if backend.is_file() {
+                command = Command::new(backend);
+            } else {
+                let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .ok_or("Quellpfad fehlt")?
+                    .to_path_buf();
+                let python = repo.join(if cfg!(windows) {
+                    ".venv/Scripts/python.exe"
+                } else {
+                    ".venv/bin/python"
+                });
+                if !python.is_file() {
+                    return Err("Lokaler Modelladapter fehlt. Vollständige K-Creative-Installation verwenden.".into());
+                }
+                command = Command::new(python);
+                command.arg(repo.join("studio/server.py"));
+            }
+            command
+                .arg("--local-scene-agent")
+                .arg(&runtime.connection_file)
+                .arg(model)
+                .arg(&binary);
+        } else {
+            command = Command::new(executable()?);
+            command
+                .args([
+                    "exec",
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "--ephemeral",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "read-only",
+                    "--json",
+                    "--color",
+                    "never",
                 ])
-            ))
-            .arg("-c")
-            .arg("mcp_servers.editor3d.enabled_tools=[\"inspect\",\"apply\"]")
-            .arg("-c")
-            .arg("mcp_servers.editor3d.tools.inspect.approval_mode=\"approve\"")
-            .arg("-c")
-            .arg("mcp_servers.editor3d.tools.apply.approval_mode=\"approve\"")
-            .arg("-c")
-            .arg("features.shell_tool=false")
-            .arg("-c")
-            .arg("features.unified_exec=false")
-            .arg("-")
+                .arg("-c")
+                .arg("approval_policy=\"never\"")
+                .arg("-c")
+                .arg(format!("mcp_servers.editor3d.command={}", json!(binary)))
+                .arg("-c")
+                .arg(format!(
+                    "mcp_servers.editor3d.args={}",
+                    json!([
+                        "mcp",
+                        "--connect",
+                        runtime.connection_file.to_string_lossy()
+                    ])
+                ))
+                .arg("-c")
+                .arg("mcp_servers.editor3d.enabled_tools=[\"inspect\",\"apply\"]")
+                .arg("-c")
+                .arg("mcp_servers.editor3d.tools.inspect.approval_mode=\"approve\"")
+                .arg("-c")
+                .arg("mcp_servers.editor3d.tools.apply.approval_mode=\"approve\"")
+                .arg("-c")
+                .arg("features.shell_tool=false")
+                .arg("-c")
+                .arg("features.unified_exec=false")
+                .arg("-");
+        }
+        command
             .current_dir(&runtime.directory)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if local_model.is_none() {
+            command
+                .env_remove("K_CREATIVE_AI_BROKER_URL")
+                .env_remove("K_CREATIVE_AI_BROKER_TOKEN");
+        }
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -285,7 +341,11 @@ impl Agent {
         let mut child = command
             .spawn()
             .map_err(|e| format!("Codex konnte nicht starten: {e}"))?;
-        let text=format!("You edit the scene in the running native 3d-editor through editor3d MCP only. Never use shell, files, other tools or external actions. Every command must include an action field such as action=add and primitive=sphere. Inspect before each small atomic edit. On schema errors correct the command and retry; on other errors respect the stated barrier. Use the inspected scene_id/session_id/revision. Keep each visible step meaningful and undoable. The human may edit at any time. On conflict re-inspect and respect their changes. On paused/busy wait briefly by inspecting again, without flooding calls. On stopped/scene_changed stop immediately. On errors explain honestly; never claim unapplied changes. Provide short progress and final notes in German, no private reasoning. User task:\n{prompt}");
+        let text = if local_model.is_some() {
+            prompt.to_owned()
+        } else {
+            format!("You edit the scene in the running native 3d-editor through editor3d MCP only. Never use shell, files, other tools or external actions. Every command must include an action field such as action=add and primitive=sphere. Inspect before each small atomic edit. On schema errors correct the command and retry; on other errors respect the stated barrier. Use the inspected scene_id/session_id/revision. Keep each visible step meaningful and undoable. The human may edit at any time. On conflict re-inspect and respect their changes. On paused/busy wait briefly by inspecting again, without flooding calls. On stopped/scene_changed stop immediately. On errors explain honestly; never claim unapplied changes. Provide short progress and final notes in German, no private reasoning. User task:\n{prompt}")
+        };
         if let Some(mut stdin) = child.stdin.take() {
             if let Err(e) = stdin.write_all(text.as_bytes()) {
                 let _ = child.kill();
@@ -362,7 +422,7 @@ impl Agent {
                 Some(if status.success() {
                     "KI-Auftrag beendet".into()
                 } else {
-                    format!("Codex beendet ({status}). Anmeldung mit codex login und CLI-Version prüfen.")
+                    format!("KI-Prozess beendet ({status}). Gewählten Anbieter und Modell prüfen.")
                 })
             }
             Ok(None) => None,

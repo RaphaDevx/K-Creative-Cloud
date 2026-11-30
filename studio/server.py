@@ -7,6 +7,20 @@ Serves the studio UI and provides APIs for:
 - WebSocket for terminal relay
 """
 import sys
+if __name__ == "__main__" and "--local-scene-agent" in sys.argv:
+    from creative_local_ai import run_scene_agent
+    offset = sys.argv.index("--local-scene-agent")
+    try:
+        run_scene_agent(*sys.argv[offset + 1:offset + 4])
+    except Exception as error:
+        import json
+        print(json.dumps({"type":"item.completed","item":{"type":"agent_message","text":str(error)[:1200]}}),flush=True)
+        raise SystemExit(1)
+    raise SystemExit(0)
+if __name__ == "__main__" and "--plugin-worker" in sys.argv:
+    from creative_plugins import worker
+    worker(sys.argv[sys.argv.index("--plugin-worker") + 1])
+    raise SystemExit(0)
 if __name__ == "__main__" and "--pty-child" in sys.argv:
     from creative_pty import run
     run(sys.argv[sys.argv.index("--pty-child") + 1:])
@@ -1229,8 +1243,26 @@ async def canvas_get_state():
 
 from creative_api import router as creative_router
 app.include_router(creative_router)
+from creative_library import router as library_router
+app.include_router(library_router)
+from creative_plugins import router as plugins_router
+app.include_router(plugins_router)
+from creative_local_ai import router as local_ai_router, stop_runtime
+app.include_router(local_ai_router)
+
+@app.on_event("shutdown")
+def stop_owned_runtime():
+    stop_runtime()
+
+@app.get('/workspace')
+async def workbench():
+    return FileResponse(ROOT / 'static/workbench/index.html')
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("K_CREATIVE_PORT", "47200"))
     print(f"K-Creative Studio → http://localhost:{port}")
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    bind = os.environ.get("K_CREATIVE_BIND_HOST", "127.0.0.1")
+    if bind not in ("127.0.0.1", "::1", "localhost") and not (os.environ.get("K_CREATIVE_REMOTE_ORIGINS") and os.environ.get("K_CREATIVE_TOKEN")):
+        raise RuntimeError("Remote bind requires explicit HTTPS origins and a session token.")
+    uvicorn.run(app, host=bind, port=port, log_level="warning")
