@@ -1,10 +1,10 @@
 # Workbench verification — 30 November 2026
 
-Implementation: signed K-Dev commits `ba827d4938dee7d0763c3cb17e9a17f9b90a88ff` and `0ba90086be357e2329ef0a6270211887cb5c1fd7`. All 122 unrelated staged paths were restored by the scoped handover helper. Desktop 0.5.0, native editor 0.3.0. Release receipt is recorded separately in DELIVERY.md after publication.
+Implementation: signed K-Dev commits `ba827d4938dee7d0763c3cb17e9a17f9b90a88ff` and `0ba90086be357e2329ef0a6270211887cb5c1fd7`. All 122 unrelated staged paths were restored by the scoped handover helper. Desktop 0.5.0, native editor 0.3.0. Release receipt is recorded separately in DELIVERY.md after publication. K-Dev bundles the configured workspace paths at worker claim time; its archive SHA-256 is a separate provenance record, not a claim that the complete bundle equals a Git tree. Unrelated staging and working changes were preserved.
 
 ## Desktop and library
 
-- Real Chromium, 1440 × 1100 desktop and 375 × 812 touch viewport: navigation, saved scene geometry, library name/tag/collection edits, physical rename and diacritics-insensitive search. No horizontal overflow. Closed mobile navigation is inert. Same audio iframe survives photo → audio switching; one audio instance remains.
+- Real Chromium, 1440 × 1100 desktop and 375 × 812 touch viewport: navigation, saved scene geometry, library name/tag/collection edits, physical rename and diacritics-insensitive search. No horizontal overflow. Closed mobile navigation is inert. Final mobile filter/search controls measure 44 px minimum height. Same audio iframe survives photo → audio switching; one audio instance remains.
 - Independent assistant route `/creative?assistant=1`: terminal and assistant visible, central editing surface hidden, no desktop horizontal overflow.
 - Actual Electron 44.6.0 under isolated Xvfb: independent editor/AI windows, actual native fullscreen and window reuse. One physical/virtual display was available. Placement on a second display is covered by controller tests with real negative-coordinate bounds, not an actual two-monitor session.
 - 13 Node tests passed: packaged backend startup/authentication, native editor launch and privileged window contracts.
