@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "source_commit": "ba827d4938dee7d0763c3cb17e9a17f9b90a88ff",
-  "job_id": "397a94785edb5bc6",
+  "source_commit": "0ba90086be357e2329ef0a6270211887cb5c1fd7",
+  "job_id": "e1184e371cd703c8",
   "swift_companion": {
     "simulator": "iPhone 17 Pro",
     "scheme": "KCreative",
@@ -12,5 +12,5 @@
   "unit_test_failures": 0,
   "native_apple_sdk_build": true,
   "testflight": false,
-  "desktop_candidate_result": "Failed after Swift success: BSD TCP reset on oversized native bridge request; bounded drain added for final candidate."
+  "previous_candidate_failure": "397a94785edb5bc6 passed Swift, then failed BSD oversized-request native test. Corrected before this candidate."
 }

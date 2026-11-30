@@ -1,0 +1,21 @@
+# Die neue Werkbank benutzen
+
+Die Desktop-App öffnet die Übersicht. Links wechselst du zwischen 3D, Foto, Video, K-DAW, Bibliothek und KI. Mit ⌘/Ctrl + 1–7 geht es direkt; ⌘/Ctrl + K fokussiert die projektübergreifende Suche. Bereits geöffnete Web-Editoren bleiben beim Wechsel erhalten.
+
+**Projektordner verbinden** nimmt echte Ordner in den gemeinsamen Index auf. In der Bibliothek filterst du nach Projektordner, Unterordner, Dateityp oder Name/Tag/Sammlung. Tags und Sammlungen sind Katalog-Metadaten; Umbenennen ändert den tatsächlichen Dateinamen. Eine über die Suite im nativen Editor geöffnete Datei muss vorher geschlossen werden. Andere externe Programme können keine verlässliche universelle Dateisperre garantieren.
+
+Audio kannst du vorhören. MIDI wird aus den tatsächlichen Noten synthetisch vorgespielt; die kurze Vorschau ist keine hochwertige Instrumentenwiedergabe. Melodien findest du über ihre Dateinamen und eigenen Tags. Eine Suche nach gesummter Melodie oder musikalischer Ähnlichkeit ist noch nicht implementiert.
+
+Gespeicherte `.scene3d`-Dateien zeigen ihre Geometrie direkt in der Übersicht und im 3D-Arbeitsbereich. Ziehen dreht die Ansicht, das Mausrad zoomt. **Im 3D-Editor bearbeiten** öffnet die ausgewählte Datei im nativen Rust-Editor. Die Vorschau selbst ist schreibgeschützt und zeigt den gespeicherten Stand.
+
+**Fokus** blendet die Navigation aus, Esc stellt sie wieder her. Das Vollbildsymbol schaltet echtes Fenster-Vollbild. In einem Editor wählst du den Zielbildschirm und **In eigenem Fenster**. Dasselbe gibt es für KI und Modelle; **Editor-Assistent & Terminal** öffnet einen eigenen Steuerplatz. Du kannst z. B. die K-DAW vollflächig auf einem Bildschirm und die KI/Bibliothek auf einem anderen halten. Das Arrangement wird noch nicht dauerhaft als Bildschirm-Layout gespeichert.
+
+Unter K-DAW → **Plug-ins** findest du installierte native VST3-Plug-ins (auf macOS auch AU). Mit **Installieren** wählst du ein vorhandenes kompatibles Plug-in-Paket; es wird in den Benutzerordner kopiert, nicht aus einem Store heruntergeladen. Wähle gegebenenfalls die Instrument-/Effektvariante, lade Parameter und rendere eine Bibliotheksdatei als neue WAV. Audio geht an Effekte, MIDI an Instrumente. Das Original bleibt erhalten. Diese erste Integration verarbeitet Dateien offline, nicht live als Insert im Transport.
+
+Unter **KI & Modelle → Rechnen auf** bedeutet **Diesem Gerät** den Rechner der installierten Desktop-App. In einer Browseransicht steht deshalb **Workspace-Rechner**: Der Browser eines iPads macht das Desktop-Modell nicht automatisch zur iPad-KI. Ollama muss auf dem gewählten Desktop/Server installiert sein; die App kann die vorhandene Laufzeit starten und ausgewählte Modelle herunterladen. Erst nach deiner Modellauswahl wird ein Download gestartet. Qwen 2.5 3B ist der tatsächlich hier getestete kompakte Einstieg; Qwen 3 erfordert eine aktuelle Ollama-Laufzeit.
+
+**Eigenem Server** benötigt eine eigene HTTPS-Adresse und einen Sitzungsschlüssel. Der Server führt dasselbe Backend mit explizitem `K_CREATIVE_BIND_HOST`, `K_CREATIVE_TOKEN` und exakt erlaubtem HTTPS-Ursprung in `K_CREATIVE_REMOTE_ORIGINS` hinter einem HTTPS-Reverse-Proxy aus. Standard bleibt Loopback. Download und Inferenz laufen am gewählten Ort, die Werkzeuge arbeiten am aktuellen Arbeitsplatz. Die Serverkopplung des Desktop-Backends gilt für die laufende App-Sitzung; Schlüssel werden nicht in Browser-Storage gespeichert.
+
+Im nativen 3D-Editor wählst du **Ollama · Gerät/Server** und einen installierten Modellnamen. Der Auftrag läuft durch die gleichen validierten Szenenbefehle; Verlauf, Pause, Stopp und manuelles Eingreifen bleiben verfügbar. Die Kopplung der Suite reicht ihren gewählten Modell-Rechenort an den gestarteten nativen Editor weiter. Bestehende ältere Editorprozesse übernehmen eine neue Auswahl nicht automatisch.
+
+Die begonnene **SwiftUI-App** liegt unter `desktop/apple-companion/`. Sie importiert Dateien lokal, verwaltet Namen/Tags und zeigt Medien und 3D an. Auf unterstützten Geräten kann sie Apples vorhandenes Foundation Model für lokale Suchwerkzeuge verwenden. Optional verbindet sie den eigenen KI-Server. Ohne verfügbares Gerätemodell bleiben Bibliothek und Suche lokal benutzbar. Sie ist noch nicht auf TestFlight veröffentlicht und enthält noch keinen vollwertigen mobilen 3D-Editor oder Plugin-DAW.

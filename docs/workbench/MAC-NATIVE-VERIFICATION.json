@@ -1,0 +1,9 @@
+{
+  "backend": "Metal",
+  "live_bridge": true,
+  "objects": 1,
+  "ok": true,
+  "painted_frames": 8,
+  "revision": 1,
+  "version": "0.3.0"
+}

@@ -7,8 +7,8 @@
   "source_unchanged": true,
   "samplerate": 44100,
   "channels": 2,
-  "frames": 44100,
-  "input_rms": 0.3020950012086763,
-  "output_rms": 0.24232058524266598,
-  "max_sample_difference": 0.11395263671875
+  "input_frames": 44100,
+  "output_frames": 132300,
+  "release_tail_seconds": 2,
+  "max_sample_difference": 0.11587876081466675
 }
