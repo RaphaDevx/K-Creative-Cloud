@@ -31,6 +31,14 @@ class LibraryTests(unittest.TestCase):
         renamed=self.library.update(aid,name='Flasche.scene3d',tags=['drink'],expected_modified_ns=entry['modified_ns'])
         self.assertEqual(renamed['id'],aid); self.assertFalse((self.root/'Bottle/wasserflasche.scene3d').exists())
         self.assertEqual(Library(self.root).search('drink')['items'][0]['id'],aid)
+    def test_live_native_document_cannot_be_renamed(self):
+        entry=self.library.search('wasser')['items'][0]
+        self.library.data.setdefault('leases',{})[entry['id']]=[os.getpid()]
+        with self.assertRaisesRegex(ValueError,'nativen Editor'):
+            self.library.update(entry['id'],name='renamed.scene3d',expected_modified_ns=entry['modified_ns'])
+        self.assertTrue((self.root/'Bottle/wasserflasche.scene3d').exists())
+        self.library.update(entry['id'],tags=['safe metadata'])
+        self.assertEqual(self.library.search('safe')['total'],1)
     def test_symlinks_and_changed_entries_cannot_escape(self):
         with tempfile.TemporaryDirectory() as outside:
             (Path(outside)/'private.wav').write_text('private')

@@ -10,3 +10,5 @@ main:focus{outline:none}
 @media(max-width:1150px){.library-layout{grid-template-columns:140px minmax(0,1fr) 240px}}
 @media(max-width:900px){.folder-tree{display:none}.library-layout{grid-template-columns:minmax(0,1fr) 250px}}
 @media(max-width:700px){.rail-close{display:block;position:absolute;right:8px;top:21px;width:44px;font-size:22px;background:none;border:0}.library-layout{display:flex}}
+
+.window-actions{display:flex;gap:10px;flex-wrap:wrap}.window-actions select{max-width:210px}body.detached .topbar{display:none}body.detached .editor-bar{min-height:44px;padding-top:4px;padding-bottom:4px}

@@ -23,7 +23,7 @@ function createWorkspaceWindows({BrowserWindow, screen, preload, getContext}) {
     return context;
   }
   return {
-    displays(event) {trusted(event);return screen.getAllDisplays().map(d=>({id:String(d.id),name:d.label||`Bildschirm ${d.id}`,primary:d.id===screen.getPrimaryDisplay().id}));},
+    displays(event) {trusted(event);const current=screen.getDisplayMatching(BrowserWindow.fromWebContents(event.sender).getBounds()).id;return screen.getAllDisplays().map(d=>({id:String(d.id),name:d.label||`Bildschirm ${d.id}`,primary:d.id===screen.getPrimaryDisplay().id,current:d.id===current}));},
     toggle(event) {trusted(event);const window=BrowserWindow.fromWebContents(event.sender);window.setFullScreen(!window.isFullScreen());return window.isFullScreen();},
     open(event, options={}) {
       const context=trusted(event);

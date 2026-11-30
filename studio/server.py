@@ -431,6 +431,33 @@ async def get_render_file(path: str):
     return FileResponse(str(p))
 
 
+# ── Forge-Aktivität (piggy-forge: jeder Schritt mit Bildern und Metriken) ─────────
+FORGE_DIR = ROOT.parent / "07_Brands/Piggy/forge"
+
+
+@app.get("/api/forge/activity")
+async def forge_activity(limit: int = 40):
+    log = FORGE_DIR / "out/activity.jsonl"
+    if not log.exists():
+        return JSONResponse({"items": []})
+    lines = log.read_text(encoding="utf-8").splitlines()[-limit:]
+    items = []
+    for ln in lines:
+        try:
+            items.append(json.loads(ln))
+        except ValueError:
+            pass
+    return JSONResponse({"items": items[::-1]})
+
+
+@app.get("/api/forge/file")
+async def forge_file(path: str):
+    p = (ROOT.parent / path).resolve()
+    if not p.is_file() or not str(p).startswith(str((FORGE_DIR / "out").resolve())) or p.suffix.lower() not in (".png", ".jpg", ".json", ".mp4", ".webp"):
+        raise HTTPException(404)
+    return FileResponse(str(p))
+
+
 # ── Screenshot API ────────────────────────────────────────────
 @app.get("/api/screenshot")
 async def take_screenshot(window: Optional[str] = None):
@@ -1257,7 +1284,6 @@ def stop_owned_runtime():
 @app.get('/workspace')
 async def workbench():
     return FileResponse(ROOT / 'static/workbench/index.html')
-
 
 if __name__ == "__main__":
     port = int(os.environ.get("K_CREATIVE_PORT", "47200"))

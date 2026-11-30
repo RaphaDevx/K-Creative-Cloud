@@ -137,7 +137,8 @@ fn serve(mut stream: TcpStream, token: &str, send: &SyncSender<Envelope>) -> Res
     BufReader::new((&stream).take(MAX_MESSAGE + 1))
         .read_line(&mut line)
         .map_err(|e| e.to_string())?;
-    let response = if line.len() as u64 > MAX_MESSAGE || !line.ends_with('\n') {
+    let oversized = line.len() as u64 > MAX_MESSAGE;
+    let response = if oversized || !line.ends_with('\n') {
         failure("invalid_request", "Anfrage zu gross oder unvollständig.")
     } else {
         match serde_json::from_str::<Request>(&line) {
@@ -159,7 +160,16 @@ fn serve(mut stream: TcpStream, token: &str, send: &SyncSender<Envelope>) -> Res
         }
     };
     serde_json::to_writer(&mut stream, &response).map_err(|e| e.to_string())?;
-    stream.write_all(b"\n").map_err(|e| e.to_string())
+    stream.write_all(b"\n").map_err(|e| e.to_string())?;
+    if oversized {
+        // Closing a BSD socket with unread request bytes can discard the error
+        // response with ECONNRESET. Finish our response first, then discard only
+        // a bounded remainder; hostile clients cannot hold this worker open.
+        let _ = stream.shutdown(std::net::Shutdown::Write);
+        let _ = stream.set_read_timeout(Some(Duration::from_millis(50)));
+        let _ = std::io::copy(&mut stream.take(64 * 1024), &mut std::io::sink());
+    }
+    Ok(())
 }
 pub fn call(connection: &Connection, operation: Operation) -> Result<Value> {
     if !connection.address.ip().is_loopback() {
