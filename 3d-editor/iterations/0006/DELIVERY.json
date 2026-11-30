@@ -1,0 +1,21 @@
+{
+  "version": "0.4.3",
+  "source_commit": "0df3eaa0d7a0acce0f9efcd19e5b27d0ba2b82ee",
+  "mac_candidate": "e39812fff768de23",
+  "published": true,
+  "public_verified": true,
+  "frozen_backend_version_verified": true,
+  "notarization": "Accepted",
+  "notarization_id": "3c8f752b-cf8a-4734-9691-ed2b4caa090b",
+  "python_version_tests": 3,
+  "node_tests": 9,
+  "rust_mac_tests": 75,
+  "download_metadata_commit": "1b8e159461c0bc174d5ad6fb21bd7843e8a97e89",
+  "website_deployed": false,
+  "extra_platforms_released": [],
+  "foreign_staged_paths_preserved": 122,
+  "gates_met": 3,
+  "gates_unmet": 0,
+  "evidence": "PUBLIC-RELEASE.json",
+  "ledger_run": "20261130-000133-2222"
+}

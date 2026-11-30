@@ -1,0 +1,17 @@
+# Installed backend readiness repair
+
+The user supplied logs establish a successful ZIP update download on 29 November and an installed desktop 0.4.2 on 30 November, followed by a 120-second readiness timeout. September's GitHub 404/missing-ZIP errors are historical; the November update contains the expected ZIP.
+
+Confirmed source defect: desktop/main.js accepts authenticated /api/creative/health only when service is k-creative and body.version equals app.getVersion(). studio/creative_api.py returned hardcoded 0.4.0, while the released desktop was 0.4.2. A backend could run normally and still never satisfy the shell's readiness condition. Source 0.4.3 now reads the canonical desktop/package.json through creative_version.py. PyInstaller embeds that metadata under desktop/package.json so frozen/source versions agree independently of cwd, environment claims or a developer repository path.
+
+Three Python tests verify source metadata, frozen metadata in an isolated extraction path and fail-closed handling of missing/invalid metadata. Five Node process tests establish startup/auth/page success, explicit rejection of a responding 0.4.0 backend, rejection of an unprotected server, early process exit and bounded hung-process timeout/cleanup. Four existing native launcher/build guard tests still pass. A real source backend process started in a fresh temporary workspace, returned authenticated health version 0.4.3, denied missing credentials and served the actual creative page.
+
+The beforePack hook now starts the actual PyInstaller binary in an isolated temporary workspace before native tests/signing. It must emit PACKAGED_BACKEND_CHECK_PASSED with correct version, authenticated health, denied unauthenticated health and loaded creative page. This is separate from the existing native Metal editor check. Candidate evidence and public release are still required in GATES.md; source tests alone are not a packaged Mac result.
+
+Targeted signed handover: 0df3eaa0d7a0acce0f9efcd19e5b27d0ba2b82ee; candidate e39812fff768de23. Exactly ten intended paths, only the health hunk and metadata-data hunk from dirty studio files. All 122 foreign staged paths restored; unrelated studio hunks remain outside the commit. Production build is via the mandatory K-Dev API.
+
+Independent inspection of the actual public 0.4.2 ZIP extracted the frozen backend and read its creative_api health code object from the PyInstaller archive. It contains the constant 0.4.0 (OLD-RELEASE-DEFECT.json), confirming the version mismatch in the released binary itself.
+
+Candidate e39812fff768de23 passed actual packaged backend startup on the Mac (MAC-BACKEND-CHECK.json), 75 Rust tests and native Metal rendering/live bridge. Apple notarization was Accepted (3c8f752b-cf8a-4734-9691-ed2b4caa090b); app/DMG signatures, stapling and Gatekeeper passed. Public artifact verification follows.
+
+Published through POST /api/worker-jobs/e39812fff768de23/publish at 2026-11-30T13:27:07.629Z. Both public packages were fully downloaded and verified against worker SHA-256 and public feed SHA-512/byte counts. Public ZIP inspection verified bundle version, native launcher, executable arm64 editor and the frozen backend itself: desktop/package.json is embedded with 0.4.3; the actual creative_api health code calls release_version instead of containing 0.4.0. PUBLIC-RELEASE.json records the result. All three repair gates passed. Download metadata updates only k-creative; Intel remains explicitly 0.2.9. No website deployment or additional platform release is claimed.

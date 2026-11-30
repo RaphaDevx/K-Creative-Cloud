@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "job_id": "e39812fff768de23",
+  "version": "0.4.3",
+  "native_version": "0.2.0",
+  "packaged_backend_check": {
+    "ok": true,
+    "version": "0.4.3",
+    "authenticated_health": true,
+    "unauthenticated_rejected": true,
+    "creative_page": true
+  },
+  "native_mac_check": {
+    "backend": "Metal",
+    "live_bridge": true,
+    "objects": 1,
+    "ok": true,
+    "painted_frames": 8,
+    "revision": 1,
+    "version": "0.2.0"
+  },
+  "frozen_backend_version_verified": true,
+  "native_binary_in_zip": true,
+  "native_binary_architecture": "arm64",
+  "bundle_identifier": "cloud.k-creative.studio",
+  "minimum_macos": "13.0",
+  "launcher_in_asar": true,
+  "files": [
+    {
+      "name": "K-Creative-Studio-0.4.3-arm64-mac.zip",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.4.3-arm64-mac.zip",
+      "bytes": 326385769,
+      "sha256": "0a0c996a1d8f0f229a34974e4b3c807f0e2d74e9e4e08fbaea403ff1da13343d",
+      "sha512": "lZcKuMiGaaEZtHDeLcnTJSyNyCujC5ORwoID0Oxqgdh8/lyOgz077mBHzDvoY8h/aGZzSCeK1qcyrlr/RtED6w=="
+    },
+    {
+      "name": "K-Creative-Studio-0.4.3-arm64.dmg",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.4.3-arm64.dmg",
+      "bytes": 326918955,
+      "sha256": "69723e5e2a0cf7e8c240e33e7f0e26fabb059c7db4a890ce00ac6a609c23ada8",
+      "sha512": "ah8JWGL+hVMYmixASlrq1Hn7+QkjC/KNmFLQQ47Xck/8nlJhPM9O//qOIDTPqvGLAik/1q0XqgBMmiwbEQ2/eg=="
+    }
+  ]
+}

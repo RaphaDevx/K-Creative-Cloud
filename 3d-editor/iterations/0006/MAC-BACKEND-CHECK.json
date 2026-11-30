@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "version": "0.4.3",
+  "authenticated_health": true,
+  "unauthenticated_rejected": true,
+  "creative_page": true
+}
