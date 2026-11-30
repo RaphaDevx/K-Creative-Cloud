@@ -5,6 +5,7 @@ Implementation: signed K-Dev commits `ba827d4938dee7d0763c3cb17e9a17f9b90a88ff` 
 ## Desktop and library
 
 - Real Chromium, 1440 × 1100 desktop and 375 × 812 touch viewport: navigation, saved scene geometry, library name/tag/collection edits, physical rename and diacritics-insensitive search. No horizontal overflow. Closed mobile navigation is inert. Final mobile filter/search controls measure 44 px minimum height. Same audio iframe survives photo → audio switching; one audio instance remains.
+- Embedded editor workflow: real project creation, note addition, BPM change to 128, photo/audio switching, project selection/export and Inspector availability. Tool panels can be hidden and restored without recreating the editor.
 - Independent assistant route `/creative?assistant=1`: terminal and assistant visible, central editing surface hidden, no desktop horizontal overflow.
 - Actual Electron 44.6.0 under isolated Xvfb: independent editor/AI windows, actual native fullscreen and window reuse. One physical/virtual display was available. Placement on a second display is covered by controller tests with real negative-coordinate bounds, not an actual two-monitor session.
 - 13 Node tests passed: packaged backend startup/authentication, native editor launch and privileged window contracts.

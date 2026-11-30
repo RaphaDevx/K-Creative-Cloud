@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "job_id": "b86ed9d89f4271c5",
+  "version": "0.5.0",
+  "native_version": "0.3.0",
+  "packaged_backend_check": {
+    "ok": true,
+    "version": "0.5.0",
+    "authenticated_health": true,
+    "unauthenticated_rejected": true,
+    "creative_page": true,
+    "workbench_page": true
+  },
+  "native_mac_check": {
+    "backend": "Metal",
+    "live_bridge": true,
+    "objects": 1,
+    "ok": true,
+    "painted_frames": 8,
+    "revision": 1,
+    "version": "0.3.0"
+  },
+  "swift_companion_check": {
+    "simulator": "iPhone 17 Pro",
+    "scheme": "KCreative",
+    "signing": false,
+    "tests": "AssetLibraryTests"
+  },
+  "notarized_gatekeeper_verified": true,
+  "frozen_backend_version_verified": true,
+  "native_binary_in_zip": true,
+  "native_binary_architecture": "arm64",
+  "bundle_identifier": "cloud.k-creative.studio",
+  "minimum_macos": "13.0",
+  "launcher_in_asar": true,
+  "files": [
+    {
+      "name": "K-Creative-Studio-0.5.0-arm64-mac.zip",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.5.0-arm64-mac.zip",
+      "bytes": 328874419,
+      "sha256": "da2271694dfa274fad735997be93e3c0db5e6955bff22be61998cabc668def10",
+      "sha512": "7bNXqgdWwobiDdBYbHss0qtho22g8jOi5U5ijBATGvMLJ6uKh6rzC0QOXOdD3sGe0FeeHP/V0idqp4+rIFQAaA=="
+    },
+    {
+      "name": "K-Creative-Studio-0.5.0-arm64.dmg",
+      "url": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev/k-creative/K-Creative-Studio-0.5.0-arm64.dmg",
+      "bytes": 329408359,
+      "sha256": "dfc2ee01d3ea63f5708198166575cd93c6fcd936eb47cc9f2ed9c55070a600a7",
+      "sha512": "Oyj7Ye6Lj7OVQ9wx+G7BHcf+MewsVBCXaYIFODTZhgAqvzHkv97XGfraUU7E5IeYar9lftf3wHg0g/yUezuADA=="
+    }
+  ]
+}

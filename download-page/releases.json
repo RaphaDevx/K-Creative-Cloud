@@ -2,13 +2,13 @@
   "r2_base": "https://pub-f8a055810aee4622b6883b39e71485fe.r2.dev",
   "products": {
     "k-creative": {
-      "version": "0.4.3",
-      "arm64": "k-creative/K-Creative-Studio-0.4.3-arm64.dmg",
+      "version": "0.5.0",
+      "arm64": "k-creative/K-Creative-Studio-0.5.0-arm64.dmg",
       "x64": "k-creative/K-Creative Studio-0.2.9.dmg",
-      "note": "macOS 13+ · Apple Silicon · Signiert & notarisiert · Live-KI im nativen 3D-Editor · Intel: ältere Version 0.2.9",
+      "note": "macOS 13+ · Apple Silicon · Signiert & notarisiert · Werkbank, Bibliothek und lokale KI · Intel: ältere Version 0.2.9",
       "version_x64": "0.2.9",
-      "sha256": "69723e5e2a0cf7e8c240e33e7f0e26fabb059c7db4a890ce00ac6a609c23ada8",
-      "bytes": 326918955
+      "sha256": "dfc2ee01d3ea63f5708198166575cd93c6fcd936eb47cc9f2ed9c55070a600a7",
+      "bytes": 329408359
     },
     "k-daw": {
       "version": "0.2.1",

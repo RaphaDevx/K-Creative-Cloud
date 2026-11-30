@@ -1,6 +1,6 @@
 # Die neue Werkbank benutzen
 
-Die Desktop-App öffnet die Übersicht. Links wechselst du zwischen 3D, Foto, Video, K-DAW, Bibliothek und KI. Mit ⌘/Ctrl + 1–7 geht es direkt; ⌘/Ctrl + K fokussiert die projektübergreifende Suche. Bereits geöffnete Web-Editoren bleiben beim Wechsel erhalten.
+Die Desktop-App öffnet die Übersicht. Links wechselst du zwischen 3D, Foto, Video, K-DAW, Bibliothek und KI. Mit ⌘/Ctrl + 1–7 geht es direkt; ⌘/Ctrl + K fokussiert die projektübergreifende Suche. Bereits geöffnete Web-Editoren bleiben beim Wechsel erhalten. Projektwahl, Neues Projekt und Export bleiben oben im Editor erreichbar. Mit **Arbeitsfläche vergrössern** blendest du die Projektbibliothek und den Inspector aus; **Werkzeuge einblenden** bringt sie zurück.
 
 **Projektordner verbinden** nimmt echte Ordner in den gemeinsamen Index auf. In der Bibliothek filterst du nach Projektordner, Unterordner, Dateityp oder Name/Tag/Sammlung. Tags und Sammlungen sind Katalog-Metadaten; Umbenennen ändert den tatsächlichen Dateinamen. Eine über die Suite im nativen Editor geöffnete Datei muss vorher geschlossen werden. Andere externe Programme können keine verlässliche universelle Dateisperre garantieren.
 
